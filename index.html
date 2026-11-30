@@ -2696,13 +2696,14 @@ async function renderRecomp(){
   if(isAdmin)bindAdminRecomp();
   if(MED_UNREAD||FIL_UNREAD)markSeen();
 }
+let RC_EDIT=null;
 function adminRecompHTML(obt){
   const holders=id=>new Set(obt.filter(o=>o.recompense_id===id).map(o=>o.user_id)).size;
   const especes=Array.from(new Set(["Palombe"].concat((typeof CATALOGUE!=="undefined"?CATALOGUE:[]).map(e=>e.nom||e)).concat(DB.sessions.flatMap(s=>(s.especes||[]).map(e=>e.nom))))).filter(Boolean).sort((a,b)=>a.localeCompare(b,"fr"));
   const list=(RECOMPS||[]).map(r=>'<div class="adm-row'+(r.actif?"":" off")+'"><div class="who" style="align-items:flex-start">'+medalBadge(r,r.actif,40)+'<div style="min-width:0"><div class="nm">'+esc(r.nom)+' <span class="chip" style="padding:1px 8px">'+esc(NIVEAUX[r.niveau]||r.niveau)+'</span>'+(r.actif?"":' <span class="chip warn" style="padding:1px 8px">désactivée</span>')+'</div>'+
     '<small>'+esc(critText(r))+'</small><div class="adm-meta"><span>'+holders(r.id)+' membre(s) récompensé(s)</span>'+(r.description?'<span>'+esc(r.description)+'</span>':"")+'</div></div></div>'+
-    '<div class="acts"><button class="btn sm" data-rc="toggle" data-id="'+r.id+'">'+(r.actif?"Désactiver":"Activer")+'</button><button class="btn sm danger" data-rc="suppr" data-id="'+r.id+'">Supprimer</button></div></div>').join("");
-  return'<div class="panel" id="recAdmin"><div class="panel-head"><h3><span class="ico" style="color:var(--brass);background:color-mix(in srgb,var(--brass) 16%,transparent)">'+ico("i-shield")+'</span>Créer une récompense</h3><span class="meta">Administrateur</span></div>'+
+    '<div class="acts"><button class="btn sm gold" data-rc="edit" data-id="'+r.id+'">Modifier</button><button class="btn sm" data-rc="toggle" data-id="'+r.id+'">'+(r.actif?"Désactiver":"Activer")+'</button><button class="btn sm danger" data-rc="suppr" data-id="'+r.id+'">Supprimer</button></div></div>').join("");
+  return'<div class="panel" id="recAdmin"><div class="panel-head"><h3><span class="ico" style="color:var(--brass);background:color-mix(in srgb,var(--brass) 16%,transparent)">'+ico("i-shield")+'</span>'+(RC_EDIT&&recompById(RC_EDIT)?'Modifier « '+esc(recompById(RC_EDIT).nom)+' »':'Créer une récompense')+'</h3><span class="meta">Administrateur</span></div>'+
     '<div class="fgrid">'+
       '<label class="field s2 s2m"><span class="n">Nom de la médaille</span><input id="rcNom" maxlength="60" placeholder="Ex. Roi de la palombe" /></label>'+
       '<label class="field s2 s2m"><span class="n">Description (facultatif)</span><input id="rcDesc" maxlength="120" placeholder="Ex. 50 palombes dans la saison" /></label>'+
@@ -2714,12 +2715,22 @@ function adminRecompHTML(obt){
     '</div>'+
     '<div class="field"><span class="n-lbl">Icône</span><div class="icon-pick" id="rcIcons">'+ICONES.map((c,i)=>'<button type="button" data-ic="'+c+'"'+(i===0?' class="on"':"")+'>'+c+'</button>').join("")+'</div></div>'+
     '<div class="rc-prev" id="rcPrev"></div>'+
-    '<div class="btn-row"><button class="btn gold" id="rcCreate">'+ico("i-plus")+'Créer et attribuer</button></div>'+
+    '<div class="btn-row">'+(RC_EDIT&&recompById(RC_EDIT)?'<button class="btn gold" id="rcCreate">'+ico("i-save")+'Enregistrer les modifications</button><button class="btn ghost" id="rcCancel">Annuler</button>':'<button class="btn gold" id="rcCreate">'+ico("i-plus")+'Créer et attribuer</button>')+'</div>'+
     '<div class="hint">Dès la création, la médaille est attribuée aux membres qui remplissent déjà la condition, puis automatiquement à chaque nouvelle sortie. Tout le groupe reçoit l’alerte.</div>'+
     '<h4 class="rc-h">Récompenses existantes</h4>'+(list||'<div class="empty">Aucune récompense.</div>')+'</div>';
 }
 function bindAdminRecomp(){
   let icon=ICONES[0];
+  const ed=RC_EDIT?recompById(RC_EDIT):null;
+  if(RC_EDIT&&!ed)RC_EDIT=null;
+  if(ed){
+    $("rcNom").value=ed.nom||"";$("rcDesc").value=ed.description||"";$("rcCrit").value=ed.critere;
+    $("rcEsp").value=ed.espece||"Palombe";$("rcSeuil").value=ed.seuil;$("rcPer").value=ed.periode;$("rcNiv").value=ed.niveau;
+    icon=ed.icone||ICONES[0];
+    if(!ICONES.includes(icon)){const bb=document.createElement("button");bb.type="button";bb.dataset.ic=icon;bb.textContent=icon;$("rcIcons").prepend(bb);}
+    $("rcIcons").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x.dataset.ic===icon));
+  }
+  if($("rcCancel"))$("rcCancel").onclick=()=>{RC_EDIT=null;renderRecomp();};
   const prev=()=>{
     const r={nom:$("rcNom").value.trim()||"Nom de la médaille",description:$("rcDesc").value.trim(),icone:icon,niveau:$("rcNiv").value,critere:$("rcCrit").value,espece:$("rcEsp").value.trim()||"Palombe",seuil:Number($("rcSeuil").value||0)||1,periode:$("rcPer").value};
     $("rcEspWrap").classList.toggle("hidden",r.critere!=="espece");
@@ -2734,6 +2745,17 @@ function bindAdminRecomp(){
     if(!$("rcNom").value.trim())return toast("Donnez un nom à la médaille");
     if(!(r.seuil>0))return toast("Le seuil doit être supérieur à 0");
     const row={nom:r.nom,description:r.description,icone:r.icone,niveau:r.niveau,critere:r.critere,espece:r.critere==="espece"?r.espece:null,seuil:r.seuil,periode:r.periode,cree_par:USER.id};
+    if(ed){
+      delete row.cree_par;
+      const condChg=ed.critere!==row.critere||Number(ed.seuil)!==Number(row.seuil)||ed.periode!==row.periode||(row.critere==="espece"&&norm(ed.espece||"")!==norm(row.espece||""));
+      if(condChg&&!(await confirmBox("Modifier la condition ?","Les membres qui remplissent la nouvelle condition recevront la médaille. Ceux qui l’ont déjà la gardent, même si la nouvelle condition est plus difficile.","Enregistrer")))return;
+      $("rcCreate").disabled=true;
+      const up=await SB.from("recompenses").update(row).eq("id",ed.id);
+      if(up.error){$("rcCreate").disabled=false;return toast(errFr(up.error));}
+      const ev=condChg&&ed.actif?await SB.rpc("admin_reevaluer_recompenses"):{data:0};
+      RC_EDIT=null;toast("Récompense modifiée"+(ev.data?" · "+ev.data+" nouvelle(s) médaille(s)":""));
+      return renderRecomp();
+    }
     $("rcCreate").disabled=true;
     const ins=await SB.from("recompenses").insert(row);
     if(ins.error){$("rcCreate").disabled=false;return toast(errFr(ins.error));}
@@ -2744,6 +2766,7 @@ function bindAdminRecomp(){
   $("recAdmin").addEventListener("click",async e=>{
     const b=e.target.closest("[data-rc]");if(!b)return;
     const id=Number(b.dataset.id),r=recompById(id);if(!r)return;
+    if(b.dataset.rc==="edit"){RC_EDIT=id;await renderRecomp();const a=$("recAdmin");if(a)a.scrollIntoView({behavior:"smooth",block:"start"});return;}
     if(b.dataset.rc==="toggle"){
       const u=await SB.from("recompenses").update({actif:!r.actif}).eq("id",id);
       if(u.error)return toast(errFr(u.error));
