@@ -524,6 +524,21 @@ td small{display:block;color:var(--dim);font-size:.74rem}
 .bt-cardscore span{color:var(--accent);font-weight:600}
 @media (max-width:560px){.bt-card{grid-template-columns:54px minmax(0,1fr) auto}.btshot{min-height:78px;font-size:.98rem}}
 .bt-crits .s-full{grid-column:1/-1}
+.btgrp{display:inline-flex;gap:4px;padding:3px 5px;border:1px solid var(--line);border-radius:10px;margin-right:2px}
+.vol{margin-top:14px}
+.vol-grid{display:grid;gap:8px}
+.vol-card{background:var(--field);border:1.5px solid var(--line);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.vol-card.set.ok{border-color:var(--tuee)}.vol-card.set.ko{border-color:var(--danger)}
+.vol-n{font-weight:700;font-size:.9rem}
+.vol-card select{font-size:.8rem;padding:7px 8px}
+.vol-btns{display:flex;flex-direction:column;gap:6px}
+.vbtn{appearance:none;border:1.5px solid var(--line);background:transparent;color:var(--text);border-radius:12px;min-height:52px;font:inherit;font-weight:700;font-size:.95rem;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer}
+.vbtn svg{width:18px;height:18px;stroke-width:2.6}
+.vbtn.ok.on{background:var(--tuee);border-color:var(--tuee);color:#0f140b}
+.vbtn.ko.on{background:var(--danger);border-color:var(--danger);color:#fff}
+.vol-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.vol-actions .btn.primary{margin-left:auto;min-height:48px}
+@media (max-width:560px){.vol-grid{gap:6px}.vol-card{padding:8px}.vbtn{min-height:56px;font-size:.88rem}.vol-actions .btn.primary{width:100%;margin-left:0}}
 .ptabs{display:flex;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:4px;margin-bottom:14px;width:fit-content;max-width:100%}
 .ptabs button{appearance:none;border:0;background:transparent;color:var(--muted);font:inherit;font-weight:600;font-size:.92rem;padding:9px 16px;border-radius:10px;cursor:pointer;display:flex;align-items:center;gap:8px}
 .ptabs button svg{width:18px;height:18px}
@@ -1582,8 +1597,8 @@ function workbookSheets(){
     {name:"Catalogue",rows:cat,widths:[26,26,12]},
     {name:"Reglages",rows:regl,widths:[16,40]},
     {name:"Resume",rows:resume,widths:[26,16,10,10,10],headRows:headRows},
-    {name:"BallTrap",rows:[["Serie_ID","Date","Discipline","Lieu","Arme","Tir_no","Resultat","Precision","Cartouche","Choke","Distance_m","Poste","Plateau","Autres_criteres"]].concat(
-      (DB.balltrap||[]).flatMap(se=>(se.tirs||[]).map((t,i)=>[se.id,se.date||"",se.discipline||"",se.lieu||"",se.arme||"",i+1,(BT_RES[t.r]||[t.r])[0],btQLabel(t.q),t.cart||"",t.choke||"",t.dist||"",t.poste||"",t.plateau||"",Object.keys(t.x||{}).map(k=>btLabel(k)+" : "+t.x[k]).join(" ; ")]))),
+    {name:"BallTrap",rows:[["Serie_ID","Date","Discipline","Lieu","Arme","Tir_no","Resultat","Precision","Cartouche","Choke","Distance_m","Poste","Plateau","Autres_criteres","Volee","Palet"]].concat(
+      (DB.balltrap||[]).flatMap(se=>(se.tirs||[]).map((t,i)=>[se.id,se.date||"",se.discipline||"",se.lieu||"",se.arme||"",i+1,(BT_RES[t.r]||[t.r])[0],btQLabel(t.q),t.cart||"",t.choke||"",t.dist||"",t.poste||"",t.plateau||"",Object.keys(t.x||{}).map(k=>btLabel(k)+" : "+t.x[k]).join(" ; "),t.v||"",t.pos||""]))),
       widths:[16,12,20,22,20,7,16,14,24,12,11,7,12]}
   ];
 }
@@ -3078,7 +3093,7 @@ function btCfgDefaut(){return{v:1,
     stands:[],cartouches:[],chokes:["Cylindre","1/4 (IC)","1/2 (M)","3/4 (IM)","Full","Super full"],
     distances:[10,15,20,25,30,35,40,45],plateaux:["Standard","Mini","Midi","Battue","Lapin","Fumigène"],
     qhit:["Pulvérisé","Cassé","Ébréché"],qmiss:["Devant","Derrière","Dessus","Dessous","Je ne sais pas"]},
-  defauts:{discipline:"Parcours de chasse",objectif:25,choke:"1/2 (M)",dist:25,plateau:"Standard"}};}
+  defauts:{discipline:"Parcours de chasse",objectif:25,choke:"1/2 (M)",dist:25,plateau:"Standard",mode:"simple",taille:3}};}
 function btNormCfg(c){
   const d=btCfgDefaut();c=c&&typeof c==="object"?c:{};
   const o={v:1,criteres:Array.isArray(c.criteres)?c.criteres.filter(x=>x&&x.id):[],perso:Array.isArray(c.perso)?c.perso.filter(x=>x&&x.id):[],
@@ -3106,7 +3121,11 @@ function btLabel(id){const c=btCrit(id);if((c.label||"").trim())return c.label.t
 function btPerso(id){return BTC.perso.find(x=>x.id===id);}
 let BT_ID=null;
 function btList(){if(!Array.isArray(DB.balltrap))DB.balltrap=[];return DB.balltrap;}
-function btCfg(){const D=BTC.defauts;DB.settings.trap=Object.assign({cart:"",choke:D.choke,dist:D.dist,poste:1,plateau:D.plateau,x:{}},DB.settings.trap||{});if(!DB.settings.trap.x)DB.settings.trap.x={};return DB.settings.trap;}
+function btCfg(){const D=BTC.defauts;DB.settings.trap=Object.assign({cart:"",choke:D.choke,dist:D.dist,poste:1,plateau:D.plateau,x:{},load:[]},DB.settings.trap||{});if(!DB.settings.trap.x)DB.settings.trap.x={};if(!Array.isArray(DB.settings.trap.load))DB.settings.trap.load=[];return DB.settings.trap;}
+function btIsVol(se){return se&&se.mode==="volee";}
+function btTaille(se){return Math.max(2,Math.min(6,Number(se&&se.taille)||3));}
+let VOL_DRAFT=[];
+function btVolees(tirs,n){const g={};tirs.forEach(t=>{if(t.v){(g[t.v]=g[t.v]||[]).push(t);}});return Object.keys(g).map(k=>g[k]).filter(v=>v.length>=1);}
 function btSerie(){return btList().find(x=>x.id===BT_ID)||null;}
 function btHit(t){return t.r==="c1"||t.r==="c2";}
 function btScore(tirs){const n=tirs.length,h=tirs.filter(btHit).length;return{n:n,h:h,c2:tirs.filter(t=>t.r==="c2").length,pct:n?Math.round(h/n*100):0};}
@@ -3143,6 +3162,14 @@ function btStatsPanels(tirs,titre){
     panels.push('<div class="panel"><div class="panel-head"><h3><span class="ico">'+ico(icons[id]||"i-list")+'</span>Réussite par '+esc(btLabel(id).toLowerCase())+'</h3>'+(panels.length===0?'<span class="meta">'+esc(titre)+'</span>':"")+'</div>'+
       btGroupBars(tirs,t=>btVal(t,id),fmt,order)+extra+'</div>');
   });
+  const vt=tirs.filter(t=>t.pos);
+  if(vt.length){
+    panels.push('<div class="panel"><div class="panel-head"><h3><span class="ico">'+ico("i-list")+'</span>Réussite par palet de la volée</h3></div>'+btGroupBars(vt,t=>"Palet "+t.pos,null,k=>Number(String(k).replace(/\D/g,"")))+'</div>');
+    const vols=btVolees(vt),dist={};vols.forEach(v=>{const k=v.filter(btHit).length+"/"+v.length;dist[k]=(dist[k]||0)+1;});
+    const keys=Object.keys(dist).sort((a,b)=>Number(b.split("/")[0])-Number(a.split("/")[0])),mx=Math.max(1,...Object.values(dist));
+    panels.push('<div class="panel"><div class="panel-head"><h3><span class="ico">'+ico("i-trophy")+'</span>Résultat des volées</h3><span class="meta">'+vols.length+' volée(s)</span></div><div class="bt-bars">'+
+      keys.map(k=>'<div class="chart-row" title="'+esc(k+" : "+dist[k]+" volée(s)")+'"><div class="chart-label">'+esc(k)+' cassés</div><div class="chart-track"><span style="width:'+(dist[k]/mx*100)+'%"></span></div><div class="chart-val">'+dist[k]+'<small> volée(s)</small></div></div>').join("")+'</div></div>');
+  }
   if(missTxt)panels.push('<div class="panel"><div class="panel-head"><h3><span class="ico">'+ico("i-x")+'</span>Tirs manqués</h3></div><div class="hint" style="margin:0">'+esc(missTxt)+'</div></div>');
   let html="";for(let i=0;i<panels.length;i+=2)html+='<div class="split">'+panels[i]+(panels[i+1]||"")+'</div>';
   return html;
@@ -3156,8 +3183,9 @@ function btSelectHTML(id,opts,cur,autre){
   return'<select data-sel="'+esc(id)+'"><option value="">—</option>'+opts.map(o=>'<option'+(String(o)===String(cur)?" selected":"")+'>'+esc(o)+'</option>').join("")+
     (cur&&!has?'<option selected>'+esc(cur)+'</option>':"")+(autre?'<option value="__autre">✎ Autre…</option>':"")+'</select>';
 }
-function btCritField(c,C){
+function btCritField(c,C,se){
   const id=c.id,L=BTC.listes,lab=esc(btLabel(id));
+  if(id==="cart"&&btIsVol(se))return"";
   if(id==="cart")return'<label class="field s2 s2m"><span class="n">'+lab+'</span>'+btSelectHTML("cart",btCartouches(),C.cart,true)+'</label>';
   if(id==="plateau")return'<label class="field"><span class="n">'+lab+'</span>'+btSelectHTML("plateau",L.plateaux,C.plateau,true)+'</label>';
   if(id==="poste")return'<div class="field"><span class="n-lbl">'+lab+'</span><div class="stepper"><button type="button" id="btPm">−</button><input type="number" id="btPoste" min="1" value="'+(C.poste||1)+'" inputmode="numeric" /><button type="button" id="btPp">+</button></div></div>';
@@ -3177,26 +3205,29 @@ function renderTrap(){
   const last=se.tirs[se.tirs.length-1];
   const armes=(DB.settings.armes||[]).map(a=>a.nom).filter(Boolean);
   const vis=BTC.criteres.filter(c=>c.visible!==false&&c.id!=="qualif");
-  const dots=Array.from({length:obj},(_,i)=>{const t=se.tirs[i];return'<span class="btdot'+(t?(t.r==="m"?" ko":t.r==="c2"?" ok2":" ok"):"")+'" title="'+(t?"Tir "+(i+1)+" : "+BT_RES[t.r][0]:"Tir "+(i+1))+'"></span>';}).join("");
+  const dotsArr=Array.from({length:obj},(_,i)=>{const t=se.tirs[i];return'<span class="btdot'+(t?(t.r==="m"?" ko":t.r==="c2"?" ok2":" ok"):"")+'" title="'+(t?"Tir "+(i+1)+" : "+BT_RES[t.r][0]:"Tir "+(i+1))+'"></span>';});
+  let dots=dotsArr.join("");
+  if(btIsVol(se)){const n=btTaille(se);dots="";for(let i=0;i<dotsArr.length;i+=n)dots+='<span class="btgrp">'+dotsArr.slice(i,i+n).join("")+'</span>';}
   const cols=vis.map(c=>c.id);
-  const rows=se.tirs.map((t,i)=>({t,i})).reverse().map(({t,i})=>'<tr><td class="num">'+(i+1)+'</td><td><span class="btres '+BT_RES[t.r][1]+'">'+BT_RES[t.r][0]+'</span>'+(t.q?'<small>'+esc(btQLabel(t.q))+'</small>':"")+'</td>'+
+  const rows=se.tirs.map((t,i)=>({t,i})).reverse().map(({t,i})=>'<tr><td class="num">'+(i+1)+(t.v?'<small>V'+t.v+' · '+t.pos+'</small>':'')+'</td><td><span class="btres '+BT_RES[t.r][1]+'">'+BT_RES[t.r][0]+'</span>'+(t.q?'<small>'+esc(btQLabel(t.q))+'</small>':"")+'</td>'+
     cols.map(id=>{const v=btVal(t,id);return'<td'+(id==="dist"||id==="poste"?' class="num"':"")+'>'+esc(v===""||v==null?"—":(id==="dist"?v+" m":v))+'</td>';}).join("")+
     '<td><button class="btn icon sm ghost" data-btdel="'+i+'" title="Supprimer ce tir">'+ico("i-trash")+'</button></td></tr>').join("");
   const qList=last?(btHit(last)?BTC.listes.qhit:BTC.listes.qmiss):[];
   body.innerHTML=
     '<div class="panel bt-score"><div class="bt-score-top"><div><div class="kicker" style="margin:0">'+esc(se.discipline||"Série")+' · '+esc(fmtDateLong(se.date))+'</div>'+
       '<div class="bt-big"><span>'+sc.h+'</span> / '+sc.n+'<em>'+(sc.n?sc.pct+" %":"")+'</em></div>'+
-      '<div class="hint" style="margin:0">'+sc.c2+' au 2e coup · objectif '+(se.objectif||"libre")+'</div></div>'+
+      '<div class="hint" style="margin:0">'+(btIsVol(se)?(()=>{const v=btVolees(se.tirs),n=btTaille(se);return v.length+' volée(s) · '+v.filter(x=>x.length===n&&x.every(btHit)).length+' parfaite(s) '+n+'/'+n;})():sc.c2+' au 2e coup')+' · objectif '+(se.objectif||"libre")+'</div></div>'+
       '<div class="btn-row" style="margin:0"><button class="btn" id="btBack">'+ico("i-hist")+'Mes séries</button></div></div>'+
       '<div class="btdots">'+dots+'</div></div>'+
-    '<div class="panel bt-shoot"><div class="panel-head"><h3><span class="ico">'+ico("i-target")+'</span>Tir n° '+(se.tirs.length+1)+'</h3><span class="meta">Réglages repris à chaque tir</span></div>'+
-      '<div class="fgrid bt-crits">'+vis.map(c=>btCritField(c,C)).join("")+'</div>'+
+    '<div class="panel bt-shoot"><div class="panel-head"><h3><span class="ico">'+ico("i-target")+'</span>'+(btIsVol(se)?'Volée n° '+(btVolees(se.tirs).length+1)+' · '+btTaille(se)+' palets':'Tir n° '+(se.tirs.length+1))+'</h3><span class="meta">Réglages repris à chaque '+(btIsVol(se)?"volée":"tir")+'</span></div>'+
+      '<div class="fgrid bt-crits">'+vis.map(c=>btCritField(c,C,se)).join("")+'</div>'+
+      (btIsVol(se)?btVoleeHTML(se,C):''+
       '<div class="btshots"><button class="btshot ok" data-shot="c1">'+ico("i-check")+'<span>Cassé<small>1er coup</small></span></button>'+
         '<button class="btshot ok2" data-shot="c2">'+ico("i-check")+'<span>Cassé<small>2e coup</small></span></button>'+
         '<button class="btshot ko" data-shot="m">'+ico("i-x")+'<span>Manqué<small>plateau entier</small></span></button></div>'+
       (last?'<div class="btlast"><span>Dernier tir ('+se.tirs.length+') : <strong class="btres '+BT_RES[last.r][1]+'">'+BT_RES[last.r][0]+'</strong>'+(btOn("qualif")&&qList.length?' — préciser :':"")+'</span>'+
         (btOn("qualif")&&qList.length?'<div class="btchips">'+qList.map(q=>'<button type="button" class="chip'+(btQLabel(last.q)===q?" on":"")+'" data-q="'+esc(q)+'">'+esc(q)+'</button>').join("")+'</div>':"")+
-        '<button class="btn sm ghost" id="btUndo">'+ico("i-trash")+'Annuler ce tir</button></div>':'')+
+        '<button class="btn sm ghost" id="btUndo">'+ico("i-trash")+'Annuler ce tir</button></div>':''))+
     '</div>'+
     btStatsPanels(se.tirs,"cette série")+
     '<div class="panel"><div class="panel-head"><h3><span class="ico">'+ico("i-list")+'</span>Détail des tirs</h3><span class="meta">'+se.tirs.length+' tir(s)</span></div>'+
@@ -3242,6 +3273,7 @@ function bindTrap(se){
     $("btPm").onclick=()=>setP(Number($("btPoste").value||1)-1);
     $("btPp").onclick=()=>setP(Number($("btPoste").value||1)+1);
   }
+  if(btIsVol(se))bindVolee(se,C);
   body.querySelectorAll("[data-shot]").forEach(b=>b.onclick=()=>{
     const t={id:uid(),r:b.dataset.shot,q:"",t:new Date().toISOString()};
     if(btOn("cart"))t.cart=C.cart||"";if(btOn("choke"))t.choke=C.choke||"";if(btOn("dist"))t.dist=Number(C.dist)||null;
@@ -3270,6 +3302,47 @@ function bindTrap(se){
     DB.balltrap=btList().filter(x=>x.id!==se.id);BT_ID=null;save();renderTrap();toast("Série supprimée");
   };
 }
+function btVoleeHTML(se,C){
+  const n=btTaille(se),k=btVolees(se.tirs).length+1,carts=btCartouches(),showCart=btOn("cart");
+  while(VOL_DRAFT.length<n)VOL_DRAFT.push(null);VOL_DRAFT.length=n;
+  const ready=VOL_DRAFT.every(x=>x);
+  const lastV=btVolees(se.tirs).slice(-1)[0];
+  return'<div class="vol">'+
+    '<div class="vol-grid" style="grid-template-columns:repeat('+n+',minmax(0,1fr))">'+Array.from({length:n},(_,i)=>{const r=VOL_DRAFT[i];
+      return'<div class="vol-card'+(r?" set "+(r==="m"?"ko":"ok"):"")+'"><div class="vol-n">Palet '+(i+1)+'</div>'+
+        (showCart?'<select data-load="'+i+'" title="Cartouche du palet '+(i+1)+'"><option value="">'+esc(btLabel("cart"))+'…</option>'+carts.map(c=>'<option'+(c===(C.load[i]||C.cart)?" selected":"")+'>'+esc(c)+'</option>').join("")+((C.load[i]||C.cart)&&!carts.includes(C.load[i]||C.cart)?'<option selected>'+esc(C.load[i]||C.cart)+'</option>':"")+'<option value="__autre">✎ Autre…</option></select>':"")+
+        '<div class="vol-btns"><button type="button" class="vbtn ok'+(r==="c1"?" on":"")+'" data-vp="'+i+'" data-vr="c1">'+ico("i-check")+'Cassé</button><button type="button" class="vbtn ko'+(r==="m"?" on":"")+'" data-vp="'+i+'" data-vr="m">'+ico("i-x")+'Manqué</button></div></div>';}).join("")+'</div>'+
+    '<div class="vol-actions"><button class="btn sm" data-vall="c1">Tout cassé</button><button class="btn sm" data-vall="m">Tout manqué</button>'+
+      '<button class="btn primary" id="volOk"'+(ready?"":" disabled")+'>'+ico("i-check")+'Valider la volée n° '+k+(ready?' · '+VOL_DRAFT.filter(x=>x!=="m").length+'/'+n:'')+'</button></div>'+
+    (lastV?'<div class="btlast"><span>Volée précédente (n° '+lastV[0].v+') : <strong>'+lastV.filter(btHit).length+'/'+lastV.length+'</strong> '+lastV.map(t=>'<span class="btdot '+(btHit(t)?"ok":"ko")+'" style="display:inline-block;vertical-align:middle"></span>').join(" ")+'</span><button class="btn sm ghost" id="volUndo">'+ico("i-trash")+'Annuler cette volée</button></div>':'')+
+  '</div>';
+}
+function bindVolee(se,C){
+  const body=$("trapBody"),n=btTaille(se);
+  body.querySelectorAll("[data-vp]").forEach(b=>b.onclick=()=>{const i=Number(b.dataset.vp);VOL_DRAFT[i]=VOL_DRAFT[i]===b.dataset.vr?null:b.dataset.vr;renderTrap();});
+  body.querySelectorAll("[data-vall]").forEach(b=>b.onclick=()=>{VOL_DRAFT=Array.from({length:n},()=>b.dataset.vall);renderTrap();});
+  body.querySelectorAll("[data-load]").forEach(sel=>sel.onchange=async()=>{
+    const i=Number(sel.dataset.load);let v=sel.value;
+    if(v==="__autre"){v=await btAutre(sel,btLabel("cart")+" — palet "+(i+1));if(v==null){sel.value=C.load[i]||"";return;}}
+    C.load[i]=v;if(i===0)C.cart=v;save();
+  });
+  $("volOk").onclick=()=>{
+    if(!VOL_DRAFT.every(x=>x))return toast("Indiquez le résultat de chaque palet");
+    const v=btVolees(se.tirs).length+1,x={};
+    BTC.perso.forEach(p=>{if(btOn(p.id)&&C.x[p.id]!==""&&C.x[p.id]!=null)x[p.id]=C.x[p.id];});
+    VOL_DRAFT.forEach((r,i)=>{
+      const t={id:uid(),r:r,q:"",t:new Date().toISOString(),v:v,pos:i+1};
+      if(btOn("cart"))t.cart=C.load[i]||C.cart||"";if(btOn("choke"))t.choke=C.choke||"";if(btOn("dist"))t.dist=Number(C.dist)||null;
+      if(btOn("poste"))t.poste=C.poste;if(btOn("plateau"))t.plateau=C.plateau||"";
+      if(Object.keys(x).length)t.x=Object.assign({},x);
+      se.tirs.push(t);
+    });
+    const h=VOL_DRAFT.filter(r=>r!=="m").length;VOL_DRAFT=[];
+    if(navigator.vibrate)try{navigator.vibrate(h===n?[30,40,30]:40);}catch(e){}
+    save();renderTrap();toast("Volée "+v+" : "+h+"/"+n+(h===n?" — parfait !":""));
+  };
+  if($("volUndo"))$("volUndo").onclick=()=>{const last=btVolees(se.tirs).slice(-1)[0];if(!last)return;se.tirs=se.tirs.filter(t=>t.v!==last[0].v);save();renderTrap();toast("Volée annulée");};
+}
 function renderTrapList(body){
   const list=btList().slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))||String(b.id).localeCompare(String(a.id)));
   const all=list.flatMap(s=>s.tirs||[]),G=btScore(all);
@@ -3277,7 +3350,7 @@ function renderTrapList(body){
   const tile=(lbl,icon,val,sub)=>'<article class="stat"><div class="top"><span class="lbl">'+lbl+'</span><span class="ic">'+ico(icon)+'</span></div><div class="val">'+esc(val)+'</div><div class="sub">'+esc(sub)+'</div></article>';
   const cards=list.map(s=>{const sc=btScore(s.tirs||[]),[y,m,d]=String(s.date||"").split("-");
     return'<button class="s-card bt-card" data-open="'+esc(s.id)+'"><div class="dateblk"><span class="d">'+Number(d||0)+'</span><span class="m">'+(MOIS[Number(m)-1]||"")+'</span><span class="y">'+(y||"")+'</span></div>'+
-      '<div style="min-width:0;text-align:left"><div class="s-title">'+esc(s.discipline||"Série")+'</div><div class="s-meta">'+(s.lieu?'<span>'+ico("i-pin")+esc(s.lieu)+'</span>':"")+(s.arme?'<span>'+ico("i-cross")+esc(s.arme)+'</span>':"")+'<span>'+ico("i-target")+sc.n+' tir(s)</span></div>'+
+      '<div style="min-width:0;text-align:left"><div class="s-title">'+esc(s.discipline||"Série")+'</div><div class="s-meta">'+(s.lieu?'<span>'+ico("i-pin")+esc(s.lieu)+'</span>':"")+(s.arme?'<span>'+ico("i-cross")+esc(s.arme)+'</span>':"")+'<span>'+ico("i-target")+sc.n+' tir(s)</span>'+(btIsVol(s)?'<span>'+ico("i-list")+'Volées de '+btTaille(s)+'</span>':"")+'</div>'+
       '<div class="btdots sm">'+(s.tirs||[]).slice(0,50).map(t=>'<span class="btdot '+(t.r==="m"?"ko":t.r==="c2"?"ok2":"ok")+'"></span>').join("")+'</div></div>'+
       '<div class="bt-cardscore"><strong>'+sc.h+'<small>/'+sc.n+'</small></strong><span>'+(sc.n?sc.pct+" %":"—")+'</span></div></button>';}).join("");
   body.innerHTML=
@@ -3290,12 +3363,16 @@ function renderTrapList(body){
   $("btNew2").onclick=newTrapSerie;
   body.querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>{BT_ID=b.dataset.open;renderTrap();window.scrollTo({top:0,behavior:"smooth"});});
 }
-function newTrapSerie(){
+async function newTrapSerie(){
+  const D0=BTC.defauts,tl=Math.max(2,Math.min(6,Number(D0.taille)||3));
+  const mode=await ask("Nouvelle série","Comment allez-vous tirer ?",[{label:"Tir classique (1 plateau)",value:"simple",kind:D0.mode==="volee"?"ghost":"primary"},{label:"Volées de "+tl+" palets",value:"volee",kind:D0.mode==="volee"?"primary":"gold"}]);
+  if(!mode)return;
   const prev=btList().slice().sort((a,b)=>String(b.date).localeCompare(String(a.date)))[0];
   const arme=(DB.settings.armes||[]).find(a=>a.principale)||(DB.settings.armes||[])[0];
   const D=BTC.defauts;
-  const s={id:uid(),date:todayISO(),discipline:prev?prev.discipline:D.discipline,lieu:prev?prev.lieu:"",arme:prev?prev.arme:(arme?arme.nom:""),objectif:Number(D.objectif)||25,notes:"",tirs:[]};
-  btList().push(s);BT_ID=s.id;btCfg().poste=1;save();go("trap");window.scrollTo({top:0});
+  const s={id:uid(),date:todayISO(),discipline:prev?prev.discipline:D.discipline,lieu:prev?prev.lieu:"",arme:prev?prev.arme:(arme?arme.nom:""),objectif:Number(D.objectif)||25,notes:"",tirs:[],mode:mode};
+  if(mode==="volee"){s.taille=tl;if(s.objectif%tl)s.objectif=Math.ceil(s.objectif/tl)*tl;}
+  btList().push(s);BT_ID=s.id;VOL_DRAFT=[];btCfg().poste=1;save();go("trap");window.scrollTo({top:0});
 }
 $("btNew").onclick=newTrapSerie;
 
@@ -3333,6 +3410,8 @@ function renderParamBT(body){
       '<label class="field"><span class="n">Choke</span><select id="pbChoke">'+P.listes.chokes.map(d=>'<option'+(d===D.choke?" selected":"")+'>'+esc(d)+'</option>').join("")+'</select></label>'+
       '<label class="field"><span class="n">Distance (m)</span><select id="pbDist">'+P.listes.distances.map(d=>'<option'+(Number(d)===Number(D.dist)?" selected":"")+'>'+d+'</option>').join("")+'</select></label>'+
       '<label class="field"><span class="n">Type de plateau</span><select id="pbPlat">'+P.listes.plateaux.map(d=>'<option'+(d===D.plateau?" selected":"")+'>'+esc(d)+'</option>').join("")+'</select></label>'+
+      '<label class="field"><span class="n">Mode proposé en premier</span><select id="pbMode"><option value="simple"'+(D.mode!=="volee"?" selected":"")+'>Tir classique</option><option value="volee"'+(D.mode==="volee"?" selected":"")+'>Volées de palets</option></select></label>'+
+      '<label class="field"><span class="n">Palets par volée</span><select id="pbTaille">'+[2,3,4,5,6].map(n=>'<option'+(Number(D.taille||3)===n?" selected":"")+'>'+n+'</option>').join("")+'</select></label>'+
     '</div></div>'+
     '<div class="savebar"><div class="grow">Les changements s’appliquent à tous les membres après enregistrement.</div><button class="btn ghost" id="pbCancel">Annuler</button><button class="btn primary" id="pbSave">'+ico("i-save")+'Enregistrer pour le groupe</button></div>';
   bindParamBT(body);
@@ -3393,6 +3472,8 @@ function bindParamBT(body){
   $("pbChoke").onchange=e=>{D.choke=e.target.value;};
   $("pbDist").onchange=e=>{D.dist=Number(e.target.value);};
   $("pbPlat").onchange=e=>{D.plateau=e.target.value;};
+  $("pbMode").onchange=e=>{D.mode=e.target.value;};
+  $("pbTaille").onchange=e=>{D.taille=Number(e.target.value);};
   $("pbReset").onclick=async()=>{if(!(await confirmBox("Réinitialiser le ball-trap ?","Critères, menus et valeurs par défaut reviennent à l’origine (après enregistrement).","Réinitialiser")))return;PBT=btCfgDefaut();PBTEDIT=null;re();};
   $("pbCancel").onclick=()=>{PBT=null;PBTEDIT=null;re();toast("Modifications annulées");};
   $("pbSave").onclick=async()=>{
