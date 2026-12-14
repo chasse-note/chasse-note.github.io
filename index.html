@@ -314,6 +314,18 @@ tr:nth-child(3) .rank{background:#9a6a3e;color:#1a110a}
 .meteo-chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:4px}
 .meteo-chips button{appearance:none;font:inherit;font-size:.86rem;padding:8px 12px;border-radius:999px;border:1.5px solid var(--line);background:var(--field);color:var(--text);cursor:pointer;display:inline-flex;gap:6px;align-items:center}
 .meteo-chips button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.eq-sub{border:1px solid var(--line);border-radius:12px;padding:12px 12px 2px;margin:2px 0 12px;background:color-mix(in srgb,var(--field) 45%,transparent)}
+.eq-t{display:flex;align-items:center;gap:7px;font-weight:600;font-size:.86rem;margin-bottom:8px;color:var(--brass)}
+.eq-t svg{width:16px;height:16px}
+.eq-cart{grid-template-columns:repeat(4,minmax(0,1fr))}
+.eq-top{grid-template-columns:1fr 1fr}
+@media (max-width:480px){.eq-top{grid-template-columns:1fr}}
+@media (max-width:640px){.eq-cart{grid-template-columns:1fr 1fr}}
+.yn{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--field);border:1px solid var(--line);border-radius:var(--r-sm);padding:3px;max-width:260px}
+.yn button{appearance:none;border:0;background:transparent;color:var(--muted);border-radius:7px;padding:9px 4px;font:inherit;font-size:.9rem;font-weight:600;cursor:pointer}
+.yn button[aria-pressed=true][data-cam=oui]{background:var(--accent);color:var(--accent-ink)}
+.yn button[aria-pressed=true][data-cam=non]{background:var(--panel-2);color:var(--text)}
+.sp-vols{max-width:220px;margin-bottom:14px}
 .kv{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px dashed var(--line);font-size:.88rem}
 .kv:last-child{border-bottom:0}
 .kv span{color:var(--muted)}
@@ -829,18 +841,29 @@ td small{display:block;color:var(--dim);font-size:.74rem}
           </div>
         </div>
         <div class="panel" data-bloc="equip">
-          <div class="panel-head"><h3><span class="ico"><svg class="i"><use href="#i-cross"/></svg></span><span class="bt" data-def="Équipement & vols">Équipement & vols</span></h3></div>
-          <label class="field" data-champ="arme"><span class="n">Arme</span><select id="sArme"></select></label>
-          <div class="fgrid" style="grid-template-columns:1fr 1fr">
-            <div class="field" data-champ="cartouches" style="margin-bottom:12px"><span class="n-lbl">Cartouches</span>
-              <div class="stepper"><button type="button" data-step="sCart:-1">−</button><input type="number" id="sCart" min="0" value="0" inputmode="numeric" /><button type="button" data-step="sCart:1">+</button></div></div>
-            <div class="field" data-champ="vols" style="margin-bottom:12px"><span class="n-lbl">Vols vus</span>
-              <div class="stepper"><button type="button" data-step="sVols:-1">−</button><input type="number" id="sVols" min="0" value="0" inputmode="numeric" /><button type="button" data-step="sVols:1">+</button></div></div>
+          <div class="panel-head"><h3><span class="ico"><svg class="i"><use href="#i-cross"/></svg></span><span class="bt" data-def="Équipement">Équipement</span></h3></div>
+          <div class="fgrid eq-top">
+            <label class="field" data-champ="arme"><span class="n">Arme</span><select id="sArme"></select></label>
+            <label class="field" data-champ="choke"><span class="n">Choke</span><select id="sChoke"></select></label>
           </div>
+          <div class="eq-sub" data-champ="munition">
+            <div class="eq-t"><svg class="i"><use href="#i-shell"/></svg>Cartouches</div>
+            <div class="fgrid eq-cart">
+              <div class="field" data-champ="cartouches"><span class="n-lbl">Nombre tirées</span>
+                <div class="stepper"><button type="button" data-step="sCart:-1">−</button><input type="number" id="sCart" min="0" value="0" inputmode="numeric" /><button type="button" data-step="sCart:1">+</button></div></div>
+              <label class="field" data-champ="marque"><span class="n">Marque</span><input type="text" id="sMarque" list="listeMarques" maxlength="40" placeholder="Ex. Rio, Fiocchi…" /><datalist id="listeMarques"></datalist></label>
+              <label class="field" data-champ="grammage"><span class="n">Grammage (g)</span><input type="number" id="sGrammage" min="0" max="80" step="1" inputmode="numeric" placeholder="Ex. 32" list="listeGrammages" /><datalist id="listeGrammages"><option value="24"><option value="28"><option value="30"><option value="32"><option value="34"><option value="36"><option value="40"></datalist></label>
+              <label class="field" data-champ="plomb"><span class="n">N° de plomb</span><select id="sPlomb"><option value="">—</option><option value="0">n° 0</option><option value="1">n° 1</option><option value="2">n° 2</option><option value="3">n° 3</option><option value="4">n° 4</option><option value="5">n° 5</option><option value="6">n° 6</option><option value="7">n° 7</option><option value="8">n° 8</option><option value="9">n° 9</option><option value="10">n° 10</option></select></label>
+            </div>
+          </div>
+          <div class="field" data-champ="camera" style="margin-bottom:14px"><span class="n-lbl">Équipé de la caméra</span>
+            <div class="yn" id="sCamera"><button type="button" data-cam="oui" aria-pressed="false">Oui</button><button type="button" data-cam="non" aria-pressed="false">Non</button></div></div>
           <label class="field" data-champ="notes" style="margin-bottom:0"><span class="n">Observations</span><textarea id="sNotes" placeholder="Conditions, comportement du gibier, chiens…"></textarea></label>
         </div>
     <div class="panel wide" data-bloc="especes">
       <div class="panel-head"><h3><span class="ico"><svg class="i"><use href="#i-target"/></svg></span><span class="bt" data-def="Espèces">Espèces</span></h3><span class="meta" id="spCount"></span></div>
+      <div class="field sp-vols" data-champ="vols"><span class="n-lbl">Vols vus</span>
+        <div class="stepper"><button type="button" data-step="sVols:-1">−</button><input type="number" id="sVols" min="0" value="0" inputmode="numeric" /><button type="button" data-step="sVols:1">+</button></div></div>
       <div class="sp-quick hidden" id="spQuick"></div>
       <div id="speciesList"></div>
       <div class="btn-row">
@@ -1549,6 +1572,25 @@ $("volMoins").onclick=()=>bumpVol(-1);
 $("btnSaveVol").onclick=()=>{const t=todayISO();const cur=DB.passages[t]||{nombre:0,note:""};cur.note=$("volNote").value.trim();DB.passages[t]=cur;save();toast("Passage du jour enregistré");renderDash();};
 
 /* ================== SESSION ================== */
+const CHOKES=[["cyl","Cylindre","★★★★★"],["q","1/4 (Quart)","★★★★"],["d","1/2 (Demi)","★★★"],["tq","3/4 (Trois-quarts)","★★"],["full","Full","★"],["sfull","Super full","—"]];
+function chokeTxt(k){const c=CHOKES.find(x=>x[0]===k);return c?c[1]+" "+c[2]:(k||"");}
+function munTxt(s){return[s.cartMarque||"",s.cartGrammage?s.cartGrammage+" g":"",s.plomb!=null&&s.plomb!==""?"n° "+s.plomb:""].filter(Boolean).join(" · ");}
+function fillEquip(s){
+  s=s||{};const last=DB.sessions.find(x=>x.choke||x.cartMarque||x.cartGrammage||(x.plomb!=null&&x.plomb!==""))||{};const src=s.id?s:last;
+  $("sChoke").innerHTML='<option value="">—</option>'+CHOKES.map(c=>'<option value="'+c[0]+'">'+c[2]+'  '+c[1]+'</option>').join("");
+  $("sChoke").value=src.choke||"";
+  $("sMarque").value=src.cartMarque||"";$("sGrammage").value=src.cartGrammage||"";$("sPlomb").value=src.plomb!=null?String(src.plomb):"";
+  const cam=s.id?s.camera:last.camera;
+  document.querySelectorAll("#sCamera [data-cam]").forEach(b=>b.setAttribute("aria-pressed",cam===true?b.dataset.cam==="oui":cam===false?b.dataset.cam==="non":false));
+  const m=new Set();DB.sessions.forEach(x=>{if(x.cartMarque)m.add(x.cartMarque);});["Rio","Fiocchi","Baschieri & Pellagri","Winchester","Federal","Gamebore","Eley","Sellier & Bellot","Saga","Mary Arm","Tunet"].forEach(x=>m.add(x));
+  $("listeMarques").innerHTML=Array.from(m).map(x=>'<option value="'+esc(x)+'">').join("");
+}
+function collectEquip(){
+  const cam=document.querySelector('#sCamera [aria-pressed="true"]');
+  const o={choke:$("sChoke").value,cartMarque:$("sMarque").value.trim().slice(0,40),cartGrammage:$("sGrammage").value===""?null:Number($("sGrammage").value),plomb:$("sPlomb").value===""?null:Number($("sPlomb").value),camera:cam?cam.dataset.cam==="oui":null};
+  Object.keys(o).forEach(k=>{if(o[k]===""||o[k]==null)delete o[k];});return o;
+}
+$("sCamera").addEventListener("click",e=>{const b=e.target.closest("[data-cam]");if(!b)return;const on=b.getAttribute("aria-pressed")!=="true";document.querySelectorAll("#sCamera [data-cam]").forEach(x=>x.setAttribute("aria-pressed",on&&x===b));});
 const METEO=[["soleil","☀️","Ensoleillé"],["clair","🌤️","Clair"],["nuageux","⛅","Nuageux"],["couvert","☁️","Couvert"],["brouillard","🌫️","Brouillard"],["bruine","🌦️","Bruine"],["pluie","🌧️","Pluie"],["orage","⛈️","Orage"],["vent","💨","Vent"],["neige","❄️","Neige"],["gel","🧊","Gel"]];
 function meteoTxt(m){if(!m)return"";const hasT=m.temp!=null&&m.temp!=="";const c=(m.cond||[]).map(k=>{const x=METEO.find(y=>y[0]===k);return x?x[1]+" "+x[2]:"";}).filter(Boolean);return(hasT?m.temp+" °C":"")+(c.length?(hasT?" · ":"")+c.join(", "):"");}
 function fillMeteo(m){
@@ -1639,7 +1681,7 @@ function prepareForm(s){
   $("sNotes").value=s&&s.notes?s.notes:"";
   $("sTitre").value=s&&s.titre?s.titre:"";
   $("sComment").value=s&&s.commentaire?s.commentaire:"";
-  fillExtra(s);fillMeteo(s&&s.meteo);
+  fillExtra(s);fillMeteo(s&&s.meteo);fillEquip(s);
   $("sVols").value=s&&s.vols!=null?s.vols:((DB.passages[todayISO()]||{}).nombre||0);
   $("speciesList").innerHTML="";
   if(s&&s.especes&&s.especes.length)s.especes.forEach(addSpeciesRow);else addSpeciesRow({nom:"Palombe",nombre:0,statut:"vue"});
@@ -1655,6 +1697,7 @@ $("btnSaveSession").onclick=()=>{
   const s={id:$("editId").value||uid(),date:date,debut:debut,fin:fin,duree:duree,lieu:$("sLieu").value.trim(),km:Number($("sKm").value||0),avec:$("sAvec").value.trim(),
     arme:$("sArme").value,cartouches:Number($("sCart").value||0),espaces:Number($("sEspaces").value||0),notes:$("sNotes").value.trim(),vols:Number($("sVols").value||0),especes:collectSpecies(),
     titre:$("sTitre").value.trim().slice(0,80),commentaire:$("sComment").value.trim().slice(0,500),extra:collectExtra(),meteo:collectMeteo()};
+  Object.assign(s,collectEquip());
   if(!Object.keys(s.extra).length)delete s.extra;
   if(!s.meteo)delete s.meteo;
   const idx=DB.sessions.findIndex(x=>x.id===s.id);
@@ -1675,7 +1718,7 @@ function sessionCard(s){
     '<div style="min-width:0"><div class="s-title">'+esc(s.titre||s.lieu||"Lieu non précisé")+'</div><div class="s-meta">'+
     (s.titre&&s.lieu?'<span>'+ico("i-pin")+esc(s.lieu)+'</span>':"")+(s.avec?'<span>'+ico("i-users")+esc(s.avec)+'</span>':"")+
     '<span>'+ico("i-shell")+(s.cartouches||0)+' cart.</span>'+(s.km?'<span>'+ico("i-route")+fmtNum(s.km)+' km</span>':"")+
-    (s.duree?'<span>'+ico("i-clock")+fmtDuree(s.duree)+'</span>':"")+(s.vols?'<span>'+ico("i-bird")+s.vols+' vols</span>':"")+(meteoTxt(s.meteo)?'<span>'+esc(meteoTxt(s.meteo))+'</span>':"")+'</div>'+
+    (s.duree?'<span>'+ico("i-clock")+fmtDuree(s.duree)+'</span>':"")+(s.vols?'<span>'+ico("i-bird")+s.vols+' vols</span>':"")+(meteoTxt(s.meteo)?'<span>'+esc(meteoTxt(s.meteo))+'</span>':"")+(s.camera?'<span>🎥 Caméra</span>':"")+'</div>'+
     '<div class="s-chips">'+(chips||'<span class="chip">Aucune observation</span>')+(sp?'<span class="chip" style="border-style:dashed">'+esc(sp)+'</span>':"")+'</div></div>'+
     '<div class="s-actions"><button class="btn sm" data-edit="'+esc(s.id)+'">'+ico("i-edit")+'Modifier</button><button class="btn sm danger icon" data-del="'+esc(s.id)+'" title="Supprimer">'+ico("i-trash")+'</button></div></div>';
 }
@@ -1877,10 +1920,10 @@ function buildXlsx(sheets){
   return zipStore(files);
 }
 function workbookSheets(){
-  const sessions=[["ID","Date","Debut","Fin","Duree_min","Lieu","Avec","Km","Arme","Cartouches","Postes","Vols","Notes","Tues","Vues","Titre","Commentaire","Infos complementaires","Temperature_C","Meteo"]];
+  const sessions=[["ID","Date","Debut","Fin","Duree_min","Lieu","Avec","Km","Arme","Cartouches","Postes","Vols","Notes","Tues","Vues","Titre","Commentaire","Infos complementaires","Temperature_C","Meteo","Choke","Cartouche_marque","Grammage_g","Plomb_no","Camera"]];
   const especes=[["Session_ID","Date","Lieu","Espece","Reference","Nombre","Statut"]];
   DB.sessions.forEach(s=>{
-    sessions.push([s.id,s.date||"",s.debut||"",s.fin||"",Number(s.duree||0),s.lieu||"",s.avec||"",Number(s.km||0),s.arme||"",Number(s.cartouches||0),Number(s.espaces||0),Number(s.vols||0),s.notes||"",countStatut(s,"tuee"),countStatut(s,"vue"),s.titre||"",s.commentaire||"",extraLines(s).map(x=>x.label+" : "+x.val).join(" ; "),s.meteo&&s.meteo.temp!=null?s.meteo.temp:"",s.meteo?(s.meteo.cond||[]).map(k=>(METEO.find(y=>y[0]===k)||[0,0,k])[2]).join(", "):""]);
+    sessions.push([s.id,s.date||"",s.debut||"",s.fin||"",Number(s.duree||0),s.lieu||"",s.avec||"",Number(s.km||0),s.arme||"",Number(s.cartouches||0),Number(s.espaces||0),Number(s.vols||0),s.notes||"",countStatut(s,"tuee"),countStatut(s,"vue"),s.titre||"",s.commentaire||"",extraLines(s).map(x=>x.label+" : "+x.val).join(" ; "),s.meteo&&s.meteo.temp!=null?s.meteo.temp:"",s.meteo?(s.meteo.cond||[]).map(k=>(METEO.find(y=>y[0]===k)||[0,0,k])[2]).join(", "):"",s.choke?chokeTxt(s.choke):"",s.cartMarque||"",s.cartGrammage!=null?s.cartGrammage:"",s.plomb!=null?s.plomb:"",s.camera==null?"":(s.camera?"oui":"non")]);
     (s.especes||[]).forEach(e=>especes.push([s.id,s.date||"",s.lieu||"",e.nom,e.ref||"",Number(e.nombre||0),STAT_LBL[e.statut]||e.statut||""]));
   });
   const passages=[["Date","Vols","Note"]].concat(Object.keys(DB.passages).sort().map(d=>[d,Number(DB.passages[d].nombre||0),DB.passages[d].note||""]));
@@ -2708,9 +2751,12 @@ function mvCard(s){
   return'<details class="s-card mv-card"><summary><div class="dateblk"><span class="d">'+Number(d||0)+'</span><span class="m">'+(MOIS[Number(mo)-1]||"")+'</span><span class="y">'+(y||"")+'</span></div>'+
     '<div style="min-width:0"><div class="s-title">'+esc(s.titre||s.lieu||"Lieu non précisé")+'</div><div class="s-meta">'+
     (s.titre&&s.lieu?'<span>'+ico("i-pin")+esc(s.lieu)+'</span>':"")+(s.avec?'<span>'+ico("i-users")+esc(s.avec)+'</span>':"")+'<span>'+ico("i-shell")+(s.cartouches||0)+' cart.</span>'+(s.km?'<span>'+ico("i-route")+fmtNum(s.km)+' km</span>':"")+
-    (s.duree?'<span>'+ico("i-clock")+fmtDuree(s.duree)+'</span>':"")+(s.vols?'<span>'+ico("i-bird")+s.vols+' vols</span>':"")+(meteoTxt(s.meteo)?'<span>'+esc(meteoTxt(s.meteo))+'</span>':"")+'</div>'+
+    (s.duree?'<span>'+ico("i-clock")+fmtDuree(s.duree)+'</span>':"")+(s.vols?'<span>'+ico("i-bird")+s.vols+' vols</span>':"")+(meteoTxt(s.meteo)?'<span>'+esc(meteoTxt(s.meteo))+'</span>':"")+(s.camera?'<span>🎥 Caméra</span>':"")+'</div>'+
     '<div class="s-chips">'+(chips||'<span class="chip">Aucune observation</span>')+'</div></div></summary>'+
     '<div class="mv-detail">'+(s.arme?'<div class="kv"><span>Arme</span><strong>'+esc(s.arme)+'</strong></div>':"")+
+      (s.choke?'<div class="kv"><span>Choke</span><strong>'+esc(chokeTxt(s.choke))+'</strong></div>':"")+
+      (munTxt(s)?'<div class="kv"><span>Cartouches</span><strong>'+esc(munTxt(s))+'</strong></div>':"")+
+      (s.camera!=null?'<div class="kv"><span>Caméra</span><strong>'+(s.camera?"Oui":"Non")+'</strong></div>':"")+
       (esp?'<div class="kv"><span>Détail</span><strong style="text-align:right">'+esp+'</strong></div>':"")+
       extraLines(s).map(x=>'<div class="kv"><span>'+esc(x.label)+'</span><strong>'+esc(String(x.val))+'</strong></div>').join("")+
       (s.commentaire?'<p class="mv-notes" style="color:var(--text)">« '+esc(s.commentaire)+' »</p>':"")+
@@ -3106,8 +3152,8 @@ const STD_BLOCS=[
   {id:"quand",nom:"Quand",champs:[["debut","Heure de début"],["fin","Heure de fin"],["duree","Durée (minutes)"]]},
   {id:"meteo",nom:"Météo",champs:[["temp","Température"],["cond","Conditions"]]},
   {id:"ou",nom:"Où & avec qui",champs:[["lieu","Lieu"],["avec","Avec qui"],["km","Km marchés"],["espaces","Postes / espaces"]]},
-  {id:"equip",nom:"Équipement & vols",champs:[["arme","Arme"],["cartouches","Cartouches"],["vols","Vols vus"],["notes","Observations"]]},
-  {id:"especes",nom:"Espèces",champs:[]}
+  {id:"equip",nom:"Équipement",champs:[["arme","Arme"],["choke","Choke"],["cartouches","Nombre de cartouches"],["marque","Marque des cartouches"],["grammage","Grammage"],["plomb","N° de plomb"],["camera","Caméra"],["notes","Observations"]]},
+  {id:"especes",nom:"Espèces",champs:[["vols","Vols vus"]]}
 ];
 const XF_TYPES=[["texte","Texte court"],["nombre","Nombre"],["ouinon","Oui / non"],["liste","Liste de choix"],["long","Texte long"]];
 const BLOC_ICONES=[["i-list","Liste"],["i-bird","Oiseau"],["i-target","Cible"],["i-pin","Lieu"],["i-cal","Calendrier"],["i-clock","Horloge"],["i-route","Parcours"],["i-flag","Drapeau"],["i-eye","Observation"],["i-users","Équipe"],["i-cross","Arme"],["i-shell","Cartouche"]];
