@@ -317,7 +317,7 @@ tr:nth-child(3) .rank{background:#9a6a3e;color:#1a110a}
 .eq-sub{border:1px solid var(--line);border-radius:12px;padding:12px 12px 2px;margin:2px 0 12px;background:color-mix(in srgb,var(--field) 45%,transparent)}
 .eq-t{display:flex;align-items:center;gap:7px;font-weight:600;font-size:.86rem;margin-bottom:8px;color:var(--brass)}
 .eq-t svg{width:16px;height:16px}
-.eq-cart{grid-template-columns:repeat(4,minmax(0,1fr))}
+.eq-cart{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
 .eq-top{grid-template-columns:1fr 1fr}
 @media (max-width:480px){.eq-top{grid-template-columns:1fr}}
 @media (max-width:640px){.eq-cart{grid-template-columns:1fr 1fr}}
@@ -852,7 +852,7 @@ td small{display:block;color:var(--dim);font-size:.74rem}
               <div class="field" data-champ="cartouches"><span class="n-lbl">Nombre tirées</span>
                 <div class="stepper"><button type="button" data-step="sCart:-1">−</button><input type="number" id="sCart" min="0" value="0" inputmode="numeric" /><button type="button" data-step="sCart:1">+</button></div></div>
               <label class="field" data-champ="marque"><span class="n">Marque</span><input type="text" id="sMarque" list="listeMarques" maxlength="40" placeholder="Ex. Rio, Fiocchi…" /><datalist id="listeMarques"></datalist></label>
-              <label class="field" data-champ="grammage"><span class="n">Grammage (g)</span><input type="number" id="sGrammage" min="0" max="80" step="1" inputmode="numeric" placeholder="Ex. 32" list="listeGrammages" /><datalist id="listeGrammages"><option value="24"><option value="28"><option value="30"><option value="32"><option value="34"><option value="36"><option value="40"></datalist></label>
+              <label class="field" data-champ="calibre"><span class="n">Calibre</span><select id="sCalibre"><option value="">—</option><option>12/70</option><option>12/76</option><option>12/89</option><option>16/65</option><option>16/70</option><option>20/70</option><option>20/76</option><option>24/65</option><option>28/70</option><option>32/65</option><option>36 (.410)/65</option><option>36 (.410)/76</option></select></label><label class="field" data-champ="grammage"><span class="n">Grammage (g)</span><input type="number" id="sGrammage" min="24" max="70" step="1" inputmode="numeric" placeholder="24 à 70" list="listeGrammages" /><datalist id="listeGrammages"><option value="24"><option value="26"><option value="28"><option value="30"><option value="32"><option value="34"><option value="35"><option value="36"><option value="38"><option value="40"><option value="42"><option value="44"><option value="46"><option value="48"><option value="50"><option value="52"><option value="53"><option value="54"><option value="56"><option value="58"><option value="60"><option value="62"><option value="63"><option value="64"><option value="65"><option value="66"><option value="68"><option value="70"></datalist></label>
               <label class="field" data-champ="plomb"><span class="n">N° de plomb</span><select id="sPlomb"><option value="">—</option><option value="0">n° 0</option><option value="1">n° 1</option><option value="2">n° 2</option><option value="3">n° 3</option><option value="4">n° 4</option><option value="5">n° 5</option><option value="6">n° 6</option><option value="7">n° 7</option><option value="8">n° 8</option><option value="9">n° 9</option><option value="10">n° 10</option></select></label>
             </div>
           </div>
@@ -1574,20 +1574,20 @@ $("btnSaveVol").onclick=()=>{const t=todayISO();const cur=DB.passages[t]||{nombr
 /* ================== SESSION ================== */
 const CHOKES=[["cyl","Cylindre","★★★★★"],["q","1/4 (Quart)","★★★★"],["d","1/2 (Demi)","★★★"],["tq","3/4 (Trois-quarts)","★★"],["full","Full","★"],["sfull","Super full","—"]];
 function chokeTxt(k){const c=CHOKES.find(x=>x[0]===k);return c?c[1]+" "+c[2]:(k||"");}
-function munTxt(s){return[s.cartMarque||"",s.cartGrammage?s.cartGrammage+" g":"",s.plomb!=null&&s.plomb!==""?"n° "+s.plomb:""].filter(Boolean).join(" · ");}
+function munTxt(s){return[s.cartMarque||"",s.cartCalibre||"",s.cartGrammage?s.cartGrammage+" g":"",s.plomb!=null&&s.plomb!==""?"n° "+s.plomb:""].filter(Boolean).join(" · ");}
 function fillEquip(s){
-  s=s||{};const last=DB.sessions.find(x=>x.choke||x.cartMarque||x.cartGrammage||(x.plomb!=null&&x.plomb!==""))||{};const src=s.id?s:last;
+  s=s||{};const last=DB.sessions.find(x=>x.choke||x.cartMarque||x.cartCalibre||x.cartGrammage||(x.plomb!=null&&x.plomb!==""))||{};const src=s.id?s:last;
   $("sChoke").innerHTML='<option value="">—</option>'+CHOKES.map(c=>'<option value="'+c[0]+'">'+c[2]+'  '+c[1]+'</option>').join("");
   $("sChoke").value=src.choke||"";
-  $("sMarque").value=src.cartMarque||"";$("sGrammage").value=src.cartGrammage||"";$("sPlomb").value=src.plomb!=null?String(src.plomb):"";
+  $("sMarque").value=src.cartMarque||"";$("sCalibre").value=src.cartCalibre||"";$("sGrammage").value=src.cartGrammage||"";$("sPlomb").value=src.plomb!=null?String(src.plomb):"";
   const cam=s.id?s.camera:last.camera;
   document.querySelectorAll("#sCamera [data-cam]").forEach(b=>b.setAttribute("aria-pressed",cam===true?b.dataset.cam==="oui":cam===false?b.dataset.cam==="non":false));
-  const m=new Set();DB.sessions.forEach(x=>{if(x.cartMarque)m.add(x.cartMarque);});["Rio","Fiocchi","Baschieri & Pellagri","Winchester","Federal","Gamebore","Eley","Sellier & Bellot","Saga","Mary Arm","Tunet"].forEach(x=>m.add(x));
+  const m=new Set();DB.sessions.forEach(x=>{if(x.cartMarque)m.add(x.cartMarque);});["Solognac","Jocker","Tunet","Mary Arm","Sologne","Vouzelaud","Gévelot","Cheddite","Nobel Sport","FOB","Manufrance","Rio","Fiocchi","Baschieri & Pellagri","Winchester","Federal","Remington","Gamebore","Eley","Lyalvale","Hull","Sellier & Bellot","Saga","Clever","Rottweil","Norma","Legia","Kent"].forEach(x=>m.add(x));
   $("listeMarques").innerHTML=Array.from(m).map(x=>'<option value="'+esc(x)+'">').join("");
 }
 function collectEquip(){
   const cam=document.querySelector('#sCamera [aria-pressed="true"]');
-  const o={choke:$("sChoke").value,cartMarque:$("sMarque").value.trim().slice(0,40),cartGrammage:$("sGrammage").value===""?null:Number($("sGrammage").value),plomb:$("sPlomb").value===""?null:Number($("sPlomb").value),camera:cam?cam.dataset.cam==="oui":null};
+  const o={choke:$("sChoke").value,cartMarque:$("sMarque").value.trim().slice(0,40),cartCalibre:$("sCalibre").value,cartGrammage:$("sGrammage").value===""?null:Number($("sGrammage").value),plomb:$("sPlomb").value===""?null:Number($("sPlomb").value),camera:cam?cam.dataset.cam==="oui":null};
   Object.keys(o).forEach(k=>{if(o[k]===""||o[k]==null)delete o[k];});return o;
 }
 $("sCamera").addEventListener("click",e=>{const b=e.target.closest("[data-cam]");if(!b)return;const on=b.getAttribute("aria-pressed")!=="true";document.querySelectorAll("#sCamera [data-cam]").forEach(x=>x.setAttribute("aria-pressed",on&&x===b));});
@@ -1920,10 +1920,10 @@ function buildXlsx(sheets){
   return zipStore(files);
 }
 function workbookSheets(){
-  const sessions=[["ID","Date","Debut","Fin","Duree_min","Lieu","Avec","Km","Arme","Cartouches","Postes","Vols","Notes","Tues","Vues","Titre","Commentaire","Infos complementaires","Temperature_C","Meteo","Choke","Cartouche_marque","Grammage_g","Plomb_no","Camera"]];
+  const sessions=[["ID","Date","Debut","Fin","Duree_min","Lieu","Avec","Km","Arme","Cartouches","Postes","Vols","Notes","Tues","Vues","Titre","Commentaire","Infos complementaires","Temperature_C","Meteo","Choke","Cartouche_marque","Calibre","Grammage_g","Plomb_no","Camera"]];
   const especes=[["Session_ID","Date","Lieu","Espece","Reference","Nombre","Statut"]];
   DB.sessions.forEach(s=>{
-    sessions.push([s.id,s.date||"",s.debut||"",s.fin||"",Number(s.duree||0),s.lieu||"",s.avec||"",Number(s.km||0),s.arme||"",Number(s.cartouches||0),Number(s.espaces||0),Number(s.vols||0),s.notes||"",countStatut(s,"tuee"),countStatut(s,"vue"),s.titre||"",s.commentaire||"",extraLines(s).map(x=>x.label+" : "+x.val).join(" ; "),s.meteo&&s.meteo.temp!=null?s.meteo.temp:"",s.meteo?(s.meteo.cond||[]).map(k=>(METEO.find(y=>y[0]===k)||[0,0,k])[2]).join(", "):"",s.choke?chokeTxt(s.choke):"",s.cartMarque||"",s.cartGrammage!=null?s.cartGrammage:"",s.plomb!=null?s.plomb:"",s.camera==null?"":(s.camera?"oui":"non")]);
+    sessions.push([s.id,s.date||"",s.debut||"",s.fin||"",Number(s.duree||0),s.lieu||"",s.avec||"",Number(s.km||0),s.arme||"",Number(s.cartouches||0),Number(s.espaces||0),Number(s.vols||0),s.notes||"",countStatut(s,"tuee"),countStatut(s,"vue"),s.titre||"",s.commentaire||"",extraLines(s).map(x=>x.label+" : "+x.val).join(" ; "),s.meteo&&s.meteo.temp!=null?s.meteo.temp:"",s.meteo?(s.meteo.cond||[]).map(k=>(METEO.find(y=>y[0]===k)||[0,0,k])[2]).join(", "):"",s.choke?chokeTxt(s.choke):"",s.cartMarque||"",s.cartCalibre||"",s.cartGrammage!=null?s.cartGrammage:"",s.plomb!=null?s.plomb:"",s.camera==null?"":(s.camera?"oui":"non")]);
     (s.especes||[]).forEach(e=>especes.push([s.id,s.date||"",s.lieu||"",e.nom,e.ref||"",Number(e.nombre||0),STAT_LBL[e.statut]||e.statut||""]));
   });
   const passages=[["Date","Vols","Note"]].concat(Object.keys(DB.passages).sort().map(d=>[d,Number(DB.passages[d].nombre||0),DB.passages[d].note||""]));
@@ -3152,7 +3152,7 @@ const STD_BLOCS=[
   {id:"quand",nom:"Quand",champs:[["debut","Heure de début"],["fin","Heure de fin"],["duree","Durée (minutes)"]]},
   {id:"meteo",nom:"Météo",champs:[["temp","Température"],["cond","Conditions"]]},
   {id:"ou",nom:"Où & avec qui",champs:[["lieu","Lieu"],["avec","Avec qui"],["km","Km marchés"],["espaces","Postes / espaces"]]},
-  {id:"equip",nom:"Équipement",champs:[["arme","Arme"],["choke","Choke"],["cartouches","Nombre de cartouches"],["marque","Marque des cartouches"],["grammage","Grammage"],["plomb","N° de plomb"],["camera","Caméra"],["notes","Observations"]]},
+  {id:"equip",nom:"Équipement",champs:[["arme","Arme"],["choke","Choke"],["cartouches","Nombre de cartouches"],["marque","Marque des cartouches"],["calibre","Calibre"],["grammage","Grammage"],["plomb","N° de plomb"],["camera","Caméra"],["notes","Observations"]]},
   {id:"especes",nom:"Espèces",champs:[["vols","Vols vus"]]}
 ];
 const XF_TYPES=[["texte","Texte court"],["nombre","Nombre"],["ouinon","Oui / non"],["liste","Liste de choix"],["long","Texte long"]];
