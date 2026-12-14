@@ -321,6 +321,24 @@ tr:nth-child(3) .rank{background:#9a6a3e;color:#1a110a}
 .eq-top{grid-template-columns:1fr 1fr}
 @media (max-width:480px){.eq-top{grid-template-columns:1fr}}
 @media (max-width:640px){.eq-cart{grid-template-columns:1fr 1fr}}
+.eq-tot{margin-left:auto;color:var(--muted);font-weight:500;font-size:.8rem}
+.eq-tot strong{font-family:var(--f-num);font-size:1.15rem;color:var(--text);margin-left:4px}
+.mun-row{display:grid;grid-template-columns:minmax(0,1fr) 150px 40px;gap:8px;align-items:start;padding:10px 0;border-top:1px dashed var(--line)}
+.mun-row:first-child{border-top:0;padding-top:2px}
+.mun-row .stepper{height:44px}
+.mun-row .mun-del{height:44px;width:40px;border-radius:var(--r-sm);border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer;display:grid;place-items:center}
+.mun-row .mun-del svg{width:16px;height:16px}
+.mun-free{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:6px}
+.mun-free input,.mun-free select{font-size:.85rem;padding:8px}
+.mun-stock{font-size:.72rem;color:var(--dim);margin-top:4px}
+.mun-stock.low{color:var(--perdue)}
+.lot-box{margin-top:10px;padding:12px;border-radius:12px;border:1px solid color-mix(in srgb,var(--brass) 45%,var(--line));background:var(--panel)}
+.lot-form{grid-template-columns:repeat(3,minmax(0,1fr))}
+.lot-item{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;margin-bottom:6px;background:var(--field)}
+.lot-item .li-t{flex:1;min-width:0;font-size:.86rem}
+.lot-item .li-t small{display:block;color:var(--dim)}
+.lot-item button{flex:0 0 auto}
+@media (max-width:640px){.mun-row{grid-template-columns:minmax(0,1fr) 40px}.mun-row .stepper{grid-column:1}.mun-row .mun-del{grid-row:1;grid-column:2}.mun-free{grid-template-columns:1fr 1fr}.lot-form{grid-template-columns:1fr 1fr}}
 .yn{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--field);border:1px solid var(--line);border-radius:var(--r-sm);padding:3px;max-width:260px}
 .yn button{appearance:none;border:0;background:transparent;color:var(--muted);border-radius:7px;padding:9px 4px;font:inherit;font-size:.9rem;font-weight:600;cursor:pointer}
 .yn button[aria-pressed=true][data-cam=oui]{background:var(--accent);color:var(--accent-ink)}
@@ -846,15 +864,29 @@ td small{display:block;color:var(--dim);font-size:.74rem}
             <label class="field" data-champ="arme"><span class="n">Arme</span><select id="sArme"></select></label>
             <label class="field" data-champ="choke"><span class="n">Choke</span><select id="sChoke"></select></label>
           </div>
-          <div class="eq-sub" data-champ="munition">
-            <div class="eq-t"><svg class="i"><use href="#i-shell"/></svg>Cartouches</div>
-            <div class="fgrid eq-cart">
-              <div class="field" data-champ="cartouches"><span class="n-lbl">Nombre tirées</span>
-                <div class="stepper"><button type="button" data-step="sCart:-1">−</button><input type="number" id="sCart" min="0" value="0" inputmode="numeric" /><button type="button" data-step="sCart:1">+</button></div></div>
-              <label class="field" data-champ="marque"><span class="n">Marque</span><input type="text" id="sMarque" list="listeMarques" maxlength="40" placeholder="Ex. Rio, Fiocchi…" /><datalist id="listeMarques"></datalist></label>
-              <label class="field" data-champ="calibre"><span class="n">Calibre</span><select id="sCalibre"><option value="">—</option><option>12/70</option><option>12/76</option><option>12/89</option><option>16/65</option><option>16/70</option><option>20/70</option><option>20/76</option><option>24/65</option><option>28/70</option><option>32/65</option><option>36 (.410)/65</option><option>36 (.410)/76</option></select></label><label class="field" data-champ="grammage"><span class="n">Grammage (g)</span><input type="number" id="sGrammage" min="24" max="70" step="1" inputmode="numeric" placeholder="24 à 70" list="listeGrammages" /><datalist id="listeGrammages"><option value="24"><option value="26"><option value="28"><option value="30"><option value="32"><option value="34"><option value="35"><option value="36"><option value="38"><option value="40"><option value="42"><option value="44"><option value="46"><option value="48"><option value="50"><option value="52"><option value="53"><option value="54"><option value="56"><option value="58"><option value="60"><option value="62"><option value="63"><option value="64"><option value="65"><option value="66"><option value="68"><option value="70"></datalist></label>
-              <label class="field" data-champ="plomb"><span class="n">N° de plomb</span><select id="sPlomb"><option value="">—</option><option value="0">n° 0</option><option value="1">n° 1</option><option value="2">n° 2</option><option value="3">n° 3</option><option value="4">n° 4</option><option value="5">n° 5</option><option value="6">n° 6</option><option value="7">n° 7</option><option value="8">n° 8</option><option value="9">n° 9</option><option value="10">n° 10</option></select></label>
+          <div class="eq-sub" data-champ="cartouches">
+            <div class="eq-t"><svg class="i"><use href="#i-shell"/></svg>Cartouches tirées<span class="eq-tot">Total <strong id="cartTot">0</strong></span></div>
+            <input type="hidden" id="sCart" value="0" />
+            <div id="munRows"></div>
+            <div class="btn-row" style="margin-top:6px">
+              <button type="button" class="btn sm" id="munAdd"><svg class="i"><use href="#i-plus"/></svg>Ajouter une référence</button>
+              <button type="button" class="btn sm gold" id="lotOpen"><svg class="i"><use href="#i-list"/></svg>Mes lots</button>
             </div>
+            <div id="lotBox" class="lot-box hidden">
+              <div class="eq-t" style="color:var(--text)">Mes lots de cartouches</div>
+              <p class="hint" style="margin:0 0 8px">Enregistrez une référence une fois (ex. une boîte achetée), puis choisissez-la en un clic à chaque sortie. Indiquez la quantité achetée pour suivre le stock restant.</p>
+              <div id="lotList"></div>
+              <div class="fgrid lot-form">
+                <label class="field"><span class="n">Nom du lot <small>(facultatif)</small></span><input id="lotNom" maxlength="40" placeholder="Ex. Boîte décembre" /></label>
+                <label class="field"><span class="n">Marque</span><input id="lotMarque" list="listeMarques" maxlength="40" placeholder="Ex. Jocker" /></label>
+                <label class="field"><span class="n">Calibre</span><select id="lotCalibre"></select></label>
+                <label class="field"><span class="n">Grammage (g)</span><input type="number" id="lotGrammage" min="24" max="70" inputmode="numeric" list="listeGrammages" placeholder="24 à 70" /></label>
+                <label class="field"><span class="n">N° de plomb</span><select id="lotPlomb"></select></label>
+                <label class="field"><span class="n">Quantité achetée <small>(facultatif)</small></span><input type="number" id="lotQte" min="0" inputmode="numeric" placeholder="Ex. 250" /></label>
+              </div>
+              <div class="btn-row" style="margin-top:0"><button type="button" class="btn primary sm" id="lotSave">Enregistrer le lot</button><button type="button" class="btn ghost sm" id="lotCancel">Fermer</button></div>
+            </div>
+            <datalist id="listeMarques"></datalist><datalist id="listeGrammages"><option value="24"><option value="26"><option value="28"><option value="30"><option value="32"><option value="34"><option value="35"><option value="36"><option value="38"><option value="40"><option value="42"><option value="44"><option value="46"><option value="48"><option value="50"><option value="52"><option value="53"><option value="54"><option value="56"><option value="58"><option value="60"><option value="62"><option value="63"><option value="64"><option value="65"><option value="66"><option value="68"><option value="70"></datalist>
           </div>
           <div class="field" data-champ="camera" style="margin-bottom:14px"><span class="n-lbl">Équipé de la caméra</span>
             <div class="yn" id="sCamera"><button type="button" data-cam="oui" aria-pressed="false">Oui</button><button type="button" data-cam="non" aria-pressed="false">Non</button></div></div>
@@ -1516,7 +1548,7 @@ function renderAnalyse(ss,st){
   h+='<div class="split3">'+
     '<div class="panel" style="--i:1"><div class="panel-head"><h3><span class="ico">'+ico("i-target")+'</span>Bilan des rencontres</h3></div>'+daDonut(st)+'</div>'+
     '<div class="panel" style="--i:2"><div class="panel-head"><h3><span class="ico">'+ico("i-ratio")+'</span>Efficacité au tir</h3></div>'+daGauge(st)+
-      '<div class="kv"><span>Cartouches par pièce</span><strong>'+esc(st.ratio)+'</strong></div><div class="kv"><span>Pièces par sortie</span><strong>'+perS(st.tues)+'</strong></div><div class="kv"><span>Pièces par heure</span><strong>'+(st.duree?fmtNum(st.tues/(st.duree/60)):"—")+'</strong></div></div>'+
+      '<div class="kv"><span>Cartouches par pièce</span><strong>'+esc(st.ratio)+'</strong></div><div class="kv"><span>Pièces par sortie</span><strong>'+perS(st.tues)+'</strong></div><div class="kv"><span>Pièces par heure</span><strong>'+(st.duree?fmtNum(st.tues/(st.duree/60)):"—")+'</strong></div>'+daMunHTML(ss)+'</div>'+
     '<div class="panel" style="--i:3"><div class="panel-head"><h3><span class="ico">'+ico("i-cal")+'</span>Jours de chasse</h3><span class="meta">sorties</span></div>'+
       daRowsHTML(DA_JOURS.map((j,i)=>({l:j,v:wd[i],tip:wd[i]+" sortie(s) · "+wt[i]+" tuée(s)"})),r=>r.v)+
       (hasSl?'<h4>Heure de départ</h4>'+daRowsHTML(sl.map(x=>({l:x.l,v:x.v,tip:x.v+" sortie(s) · "+x.t+" tuée(s)",c:"var(--brass)"}))):"")+'</div>'+
@@ -1557,6 +1589,12 @@ function renderAnalyse(ss,st){
   });
   const hb=$("heatBox");if(hb)requestAnimationFrame(()=>{hb.scrollLeft=hb.scrollWidth;});
 }
+function daMunHTML(ss){
+  const g={};ss.forEach(s=>sessMun(s).forEach(r=>{const k=refTxt(r)||"Sans référence";g[k]=(g[k]||0)+Number(r.n||0);}));
+  const rows=Object.keys(g).filter(k=>g[k]>0).map(k=>({l:k,v:g[k]})).sort((a,b)=>b.v-a.v).slice(0,6);
+  if(!rows.length)return"";
+  return'<h4>Cartouches par référence</h4>'+daRowsHTML(rows.map(r=>Object.assign(r,{tip:r.l+" : "+r.v+" cartouche(s)",c:"var(--brass)"})));
+}
 function daTrapMini(){
   const ser=(Array.isArray(DB.balltrap)?DB.balltrap:[]).filter(s=>s.tirs&&s.tirs.length&&inView(s.date)).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
   if(!ser.length)return"";
@@ -1574,22 +1612,99 @@ $("btnSaveVol").onclick=()=>{const t=todayISO();const cur=DB.passages[t]||{nombr
 /* ================== SESSION ================== */
 const CHOKES=[["cyl","Cylindre","★★★★★"],["q","1/4 (Quart)","★★★★"],["d","1/2 (Demi)","★★★"],["tq","3/4 (Trois-quarts)","★★"],["full","Full","★"],["sfull","Super full","—"]];
 function chokeTxt(k){const c=CHOKES.find(x=>x[0]===k);return c?c[1]+" "+c[2]:(k||"");}
-function munTxt(s){return[s.cartMarque||"",s.cartCalibre||"",s.cartGrammage?s.cartGrammage+" g":"",s.plomb!=null&&s.plomb!==""?"n° "+s.plomb:""].filter(Boolean).join(" · ");}
+const CALIBRES=["12/70","12/76","12/89","16/65","16/70","20/70","20/76","24/65","28/70","32/65","36 (.410)/65","36 (.410)/76"];
+const MARQUES=["Solognac","Jocker","Tunet","Mary Arm","Sologne","Vouzelaud","Gévelot","Cheddite","Nobel Sport","FOB","Manufrance","Rio","Fiocchi","Baschieri & Pellagri","Winchester","Federal","Remington","Gamebore","Eley","Lyalvale","Hull","Sellier & Bellot","Saga","Clever","Rottweil","Norma","Legia","Kent"];
+function lots(){if(!Array.isArray(DB.settings.lots))DB.settings.lots=[];return DB.settings.lots;}
+function refTxt(r){if(!r)return"";return[r.marque||"",r.calibre||"",r.grammage?r.grammage+" g":"",r.plomb!=null&&r.plomb!==""?"n° "+r.plomb:""].filter(Boolean).join(" · ");}
+function lotLabel(l){const t=refTxt(l);return(l.nom?l.nom+(t?" — ":""):"")+(t||"Lot sans détail");}
+function sessMun(s){
+  if(Array.isArray(s.munitions)&&s.munitions.length)return s.munitions;
+  if(s.cartMarque||s.cartCalibre||s.cartGrammage||(s.plomb!=null&&s.plomb!==""))return[{lot:null,marque:s.cartMarque||"",calibre:s.cartCalibre||"",grammage:s.cartGrammage||null,plomb:s.plomb!=null?s.plomb:null,n:Number(s.cartouches||0)}];
+  return[];
+}
+function munTxt(s){const m=sessMun(s);if(!m.length)return"";return m.map(r=>{const l=r.lot&&lots().find(x=>x.id===r.lot);return(l&&l.nom?l.nom+" : ":"")+(refTxt(r)||"Sans référence")+(m.length>1||r.n?" × "+(r.n||0):"");}).join(" ; ");}
+function lotUsed(id,exceptId){let n=0;DB.sessions.forEach(s=>{if(s.id===exceptId)return;(s.munitions||[]).forEach(r=>{if(r.lot===id)n+=Number(r.n||0);});});return n;}
+function lotReste(l,exceptId){return l.qte?l.qte-lotUsed(l.id,exceptId):null;}
+let MUN=[],MUN_EDIT=null;
+function optsCal(v){return'<option value="">—</option>'+CALIBRES.map(c=>'<option'+(c===v?" selected":"")+'>'+c+'</option>').join("")+(v&&CALIBRES.indexOf(v)<0?'<option selected>'+esc(v)+'</option>':"");}
+function optsPlomb(v){return'<option value="">—</option>'+Array.from({length:11},(_,i)=>'<option value="'+i+'"'+(v!=null&&v!==""&&Number(v)===i?" selected":"")+'>n° '+i+'</option>').join("");}
+function renderMun(){
+  const L=lots();
+  $("munRows").innerHTML=MUN.map((r,i)=>{
+    const l=r.lot&&L.find(x=>x.id===r.lot);const rest=l?lotReste(l,MUN_EDIT):null;
+    const restNow=rest!=null?rest-Number(r.n||0):null;
+    return'<div class="mun-row" data-i="'+i+'"><div style="min-width:0"><select data-mf="lot">'+
+      '<option value="">✎ Référence libre</option>'+L.map(x=>'<option value="'+x.id+'"'+(x.id===r.lot?" selected":"")+'>'+esc(lotLabel(x))+'</option>').join("")+
+      (r.lot&&!l?'<option value="'+esc(r.lot)+'" selected>'+esc(refTxt(r)||"Lot supprimé")+'</option>':"")+'</select>'+
+      (r.lot?(restNow!=null?'<div class="mun-stock'+(restNow<=10?" low":"")+'">Stock restant après cette sortie : '+restNow+'</div>':""):
+        '<div class="mun-free"><input data-mf="marque" list="listeMarques" maxlength="40" placeholder="Marque" value="'+esc(r.marque||"")+'" />'+
+        '<select data-mf="calibre">'+optsCal(r.calibre||"")+'</select>'+
+        '<input data-mf="grammage" type="number" min="24" max="70" inputmode="numeric" list="listeGrammages" placeholder="g" value="'+(r.grammage||"")+'" />'+
+        '<select data-mf="plomb">'+optsPlomb(r.plomb)+'</select></div>')+
+      '</div><div class="stepper"><button type="button" data-mn="-1">−</button><input type="number" data-mf="n" min="0" inputmode="numeric" value="'+(r.n||0)+'" /><button type="button" data-mn="1">+</button></div>'+
+      '<button type="button" class="mun-del" data-mdel title="Retirer cette référence">'+ico("i-trash")+'</button></div>';
+  }).join("")||'<div class="hint" style="margin:4px 0">Aucune référence : ajoutez-en une ou choisissez un lot.</div>';
+  munTotal();
+}
+function munTotal(){const t=MUN.reduce((a,r)=>a+Number(r.n||0),0);$("sCart").value=t;$("cartTot").textContent=t;}
+function renderLots(){
+  const L=lots();
+  $("lotList").innerHTML=L.length?L.map(l=>{const rest=lotReste(l);return'<div class="lot-item"><div class="li-t"><strong>'+esc(lotLabel(l))+'</strong><small>'+(l.qte?"Acheté "+l.qte+" · utilisé "+lotUsed(l.id)+" · reste "+rest:"Utilisé "+lotUsed(l.id)+" cartouche(s)")+'</small></div>'+
+    '<button type="button" class="btn sm" data-lotuse="'+l.id+'">Utiliser</button><button type="button" class="btn sm ghost" data-lotdel="'+l.id+'" title="Supprimer le lot">'+ico("i-trash")+'</button></div>';}).join(""):'<div class="hint" style="margin:0 0 8px">Aucun lot enregistré pour l’instant.</div>';
+}
 function fillEquip(s){
-  s=s||{};const last=DB.sessions.find(x=>x.choke||x.cartMarque||x.cartCalibre||x.cartGrammage||(x.plomb!=null&&x.plomb!==""))||{};const src=s.id?s:last;
+  s=s||{};const last=DB.sessions.find(x=>x.choke||sessMun(x).length)||{};const src=s.id?s:last;
+  MUN_EDIT=s.id||null;
   $("sChoke").innerHTML='<option value="">—</option>'+CHOKES.map(c=>'<option value="'+c[0]+'">'+c[2]+'  '+c[1]+'</option>').join("");
   $("sChoke").value=src.choke||"";
-  $("sMarque").value=src.cartMarque||"";$("sCalibre").value=src.cartCalibre||"";$("sGrammage").value=src.cartGrammage||"";$("sPlomb").value=src.plomb!=null?String(src.plomb):"";
+  MUN=sessMun(src).map(r=>Object.assign({},r,{n:s.id?Number(r.n||0):0}));
+  if(s.id&&!MUN.length&&Number(s.cartouches||0))MUN=[{lot:null,marque:"",calibre:"",grammage:null,plomb:null,n:Number(s.cartouches)}];
+  if(!MUN.length)MUN=[{lot:null,marque:"",calibre:"",grammage:null,plomb:null,n:0}];
   const cam=s.id?s.camera:last.camera;
   document.querySelectorAll("#sCamera [data-cam]").forEach(b=>b.setAttribute("aria-pressed",cam===true?b.dataset.cam==="oui":cam===false?b.dataset.cam==="non":false));
-  const m=new Set();DB.sessions.forEach(x=>{if(x.cartMarque)m.add(x.cartMarque);});["Solognac","Jocker","Tunet","Mary Arm","Sologne","Vouzelaud","Gévelot","Cheddite","Nobel Sport","FOB","Manufrance","Rio","Fiocchi","Baschieri & Pellagri","Winchester","Federal","Remington","Gamebore","Eley","Lyalvale","Hull","Sellier & Bellot","Saga","Clever","Rottweil","Norma","Legia","Kent"].forEach(x=>m.add(x));
+  const m=new Set();lots().forEach(x=>{if(x.marque)m.add(x.marque);});DB.sessions.forEach(x=>sessMun(x).forEach(r=>{if(r.marque)m.add(r.marque);}));MARQUES.forEach(x=>m.add(x));
   $("listeMarques").innerHTML=Array.from(m).map(x=>'<option value="'+esc(x)+'">').join("");
+  $("lotCalibre").innerHTML=optsCal("");$("lotPlomb").innerHTML=optsPlomb(null);
+  $("lotBox").classList.add("hidden");
+  renderMun();
 }
 function collectEquip(){
   const cam=document.querySelector('#sCamera [aria-pressed="true"]');
-  const o={choke:$("sChoke").value,cartMarque:$("sMarque").value.trim().slice(0,40),cartCalibre:$("sCalibre").value,cartGrammage:$("sGrammage").value===""?null:Number($("sGrammage").value),plomb:$("sPlomb").value===""?null:Number($("sPlomb").value),camera:cam?cam.dataset.cam==="oui":null};
-  Object.keys(o).forEach(k=>{if(o[k]===""||o[k]==null)delete o[k];});return o;
+  const mun=MUN.map(r=>{const l=r.lot&&lots().find(x=>x.id===r.lot);const src=l||r;
+    const o={lot:r.lot||null,marque:(src.marque||"").trim().slice(0,40),calibre:src.calibre||"",grammage:src.grammage?Number(src.grammage):null,plomb:src.plomb!=null&&src.plomb!==""?Number(src.plomb):null,n:Number(r.n||0)};
+    if(l&&l.nom)o.nom=l.nom;return o;}).filter(r=>r.n>0||r.lot||r.marque||r.calibre||r.grammage||r.plomb!=null);
+  const main=mun.slice().sort((a,b)=>b.n-a.n)[0]||{};
+  const o={choke:$("sChoke").value,munitions:mun.length?mun:null,cartouches:mun.reduce((a,r)=>a+r.n,0),cartMarque:main.marque||"",cartCalibre:main.calibre||"",cartGrammage:main.grammage||null,plomb:main.plomb,camera:cam?cam.dataset.cam==="oui":null};
+  Object.keys(o).forEach(k=>{if(k!=="cartouches"&&(o[k]===""||o[k]==null))delete o[k];});return o;
 }
+$("munRows").addEventListener("input",e=>{const row=e.target.closest(".mun-row"),f=e.target.dataset.mf;if(!row||!f||f==="lot")return;const r=MUN[Number(row.dataset.i)];r[f]=e.target.value;if(f==="n"){r.n=Math.max(0,Number(e.target.value||0));munTotal();}});
+$("munRows").addEventListener("change",e=>{const row=e.target.closest(".mun-row"),f=e.target.dataset.mf;if(!row||!f)return;const r=MUN[Number(row.dataset.i)];
+  if(f==="lot"){r.lot=e.target.value||null;if(!r.lot){r.marque=r.marque||"";}renderMun();}
+  else if(f==="n"){r.n=Math.max(0,Number(e.target.value||0));renderMun();}
+  else r[f]=e.target.value;});
+$("munRows").addEventListener("click",e=>{const row=e.target.closest(".mun-row");if(!row)return;const i=Number(row.dataset.i);
+  const st=e.target.closest("[data-mn]");if(st){MUN[i].n=Math.max(0,Number(MUN[i].n||0)+Number(st.dataset.mn));const inp=row.querySelector('[data-mf="n"]');inp.value=MUN[i].n;munTotal();
+    const l=MUN[i].lot&&lots().find(x=>x.id===MUN[i].lot);if(l&&l.qte){const sEl=row.querySelector(".mun-stock");const rn=lotReste(l,MUN_EDIT)-MUN[i].n;if(sEl){sEl.textContent="Stock restant après cette sortie : "+rn;sEl.classList.toggle("low",rn<=10);}}return;}
+  if(e.target.closest("[data-mdel]")){MUN.splice(i,1);renderMun();}});
+$("munAdd").onclick=()=>{MUN.push({lot:null,marque:"",calibre:"",grammage:null,plomb:null,n:0});renderMun();};
+$("lotOpen").onclick=()=>{const b=$("lotBox");b.classList.toggle("hidden");if(!b.classList.contains("hidden")){renderLots();b.scrollIntoView({behavior:"smooth",block:"nearest"});}};
+$("lotCancel").onclick=()=>$("lotBox").classList.add("hidden");
+$("lotSave").onclick=()=>{
+  const l={id:uid(),nom:$("lotNom").value.trim().slice(0,40),marque:$("lotMarque").value.trim().slice(0,40),calibre:$("lotCalibre").value,grammage:$("lotGrammage").value?Number($("lotGrammage").value):null,plomb:$("lotPlomb").value===""?null:Number($("lotPlomb").value),qte:$("lotQte").value?Math.max(0,Number($("lotQte").value)):null};
+  if(!l.nom&&!l.marque&&!l.calibre&&!l.grammage&&l.plomb==null)return toast("Renseignez au moins la marque ou le calibre");
+  lots().push(l);save();
+  ["lotNom","lotMarque","lotGrammage","lotQte"].forEach(id=>$(id).value="");$("lotCalibre").value="";$("lotPlomb").value="";
+  const empty=MUN.findIndex(r=>!r.lot&&!r.marque&&!r.calibre&&!r.grammage&&(r.plomb==null||r.plomb==="")&&!Number(r.n));
+  if(empty>=0)MUN[empty].lot=l.id;else MUN.push({lot:l.id,n:0});
+  renderLots();renderMun();toast("Lot enregistré");
+};
+$("lotList").addEventListener("click",async e=>{
+  const u=e.target.closest("[data-lotuse]"),d=e.target.closest("[data-lotdel]");
+  if(u){const id=u.dataset.lotuse;if(!MUN.some(r=>r.lot===id)){const empty=MUN.findIndex(r=>!r.lot&&!r.marque&&!r.calibre&&!r.grammage&&(r.plomb==null||r.plomb==="")&&!Number(r.n));if(empty>=0)MUN[empty].lot=id;else MUN.push({lot:id,n:0});}renderMun();toast("Lot ajouté à la sortie");}
+  if(d){const id=d.dataset.lotdel,l=lots().find(x=>x.id===id);if(!l)return;
+    if(!await confirmBox("Supprimer le lot ?","« "+lotLabel(l)+" » sera retiré de vos lots. Les sorties passées gardent leur référence.","Supprimer"))return;
+    DB.settings.lots=lots().filter(x=>x.id!==id);MUN.forEach(r=>{if(r.lot===id){Object.assign(r,{marque:l.marque,calibre:l.calibre,grammage:l.grammage,plomb:l.plomb});r.lot=null;}});save();renderLots();renderMun();}
+});
 $("sCamera").addEventListener("click",e=>{const b=e.target.closest("[data-cam]");if(!b)return;const on=b.getAttribute("aria-pressed")!=="true";document.querySelectorAll("#sCamera [data-cam]").forEach(x=>x.setAttribute("aria-pressed",on&&x===b));});
 const METEO=[["soleil","☀️","Ensoleillé"],["clair","🌤️","Clair"],["nuageux","⛅","Nuageux"],["couvert","☁️","Couvert"],["brouillard","🌫️","Brouillard"],["bruine","🌦️","Bruine"],["pluie","🌧️","Pluie"],["orage","⛈️","Orage"],["vent","💨","Vent"],["neige","❄️","Neige"],["gel","🧊","Gel"]];
 function meteoTxt(m){if(!m)return"";const hasT=m.temp!=null&&m.temp!=="";const c=(m.cond||[]).map(k=>{const x=METEO.find(y=>y[0]===k);return x?x[1]+" "+x[2]:"";}).filter(Boolean);return(hasT?m.temp+" °C":"")+(c.length?(hasT?" · ":"")+c.join(", "):"");}
@@ -1920,10 +2035,10 @@ function buildXlsx(sheets){
   return zipStore(files);
 }
 function workbookSheets(){
-  const sessions=[["ID","Date","Debut","Fin","Duree_min","Lieu","Avec","Km","Arme","Cartouches","Postes","Vols","Notes","Tues","Vues","Titre","Commentaire","Infos complementaires","Temperature_C","Meteo","Choke","Cartouche_marque","Calibre","Grammage_g","Plomb_no","Camera"]];
+  const sessions=[["ID","Date","Debut","Fin","Duree_min","Lieu","Avec","Km","Arme","Cartouches","Postes","Vols","Notes","Tues","Vues","Titre","Commentaire","Infos complementaires","Temperature_C","Meteo","Choke","Cartouche_marque","Calibre","Grammage_g","Plomb_no","Camera","Detail_cartouches"]];
   const especes=[["Session_ID","Date","Lieu","Espece","Reference","Nombre","Statut"]];
   DB.sessions.forEach(s=>{
-    sessions.push([s.id,s.date||"",s.debut||"",s.fin||"",Number(s.duree||0),s.lieu||"",s.avec||"",Number(s.km||0),s.arme||"",Number(s.cartouches||0),Number(s.espaces||0),Number(s.vols||0),s.notes||"",countStatut(s,"tuee"),countStatut(s,"vue"),s.titre||"",s.commentaire||"",extraLines(s).map(x=>x.label+" : "+x.val).join(" ; "),s.meteo&&s.meteo.temp!=null?s.meteo.temp:"",s.meteo?(s.meteo.cond||[]).map(k=>(METEO.find(y=>y[0]===k)||[0,0,k])[2]).join(", "):"",s.choke?chokeTxt(s.choke):"",s.cartMarque||"",s.cartCalibre||"",s.cartGrammage!=null?s.cartGrammage:"",s.plomb!=null?s.plomb:"",s.camera==null?"":(s.camera?"oui":"non")]);
+    sessions.push([s.id,s.date||"",s.debut||"",s.fin||"",Number(s.duree||0),s.lieu||"",s.avec||"",Number(s.km||0),s.arme||"",Number(s.cartouches||0),Number(s.espaces||0),Number(s.vols||0),s.notes||"",countStatut(s,"tuee"),countStatut(s,"vue"),s.titre||"",s.commentaire||"",extraLines(s).map(x=>x.label+" : "+x.val).join(" ; "),s.meteo&&s.meteo.temp!=null?s.meteo.temp:"",s.meteo?(s.meteo.cond||[]).map(k=>(METEO.find(y=>y[0]===k)||[0,0,k])[2]).join(", "):"",s.choke?chokeTxt(s.choke):"",s.cartMarque||"",s.cartCalibre||"",s.cartGrammage!=null?s.cartGrammage:"",s.plomb!=null?s.plomb:"",s.camera==null?"":(s.camera?"oui":"non"),munTxt(s)]);
     (s.especes||[]).forEach(e=>especes.push([s.id,s.date||"",s.lieu||"",e.nom,e.ref||"",Number(e.nombre||0),STAT_LBL[e.statut]||e.statut||""]));
   });
   const passages=[["Date","Vols","Note"]].concat(Object.keys(DB.passages).sort().map(d=>[d,Number(DB.passages[d].nombre||0),DB.passages[d].note||""]));
@@ -3152,7 +3267,7 @@ const STD_BLOCS=[
   {id:"quand",nom:"Quand",champs:[["debut","Heure de début"],["fin","Heure de fin"],["duree","Durée (minutes)"]]},
   {id:"meteo",nom:"Météo",champs:[["temp","Température"],["cond","Conditions"]]},
   {id:"ou",nom:"Où & avec qui",champs:[["lieu","Lieu"],["avec","Avec qui"],["km","Km marchés"],["espaces","Postes / espaces"]]},
-  {id:"equip",nom:"Équipement",champs:[["arme","Arme"],["choke","Choke"],["cartouches","Nombre de cartouches"],["marque","Marque des cartouches"],["calibre","Calibre"],["grammage","Grammage"],["plomb","N° de plomb"],["camera","Caméra"],["notes","Observations"]]},
+  {id:"equip",nom:"Équipement",champs:[["arme","Arme"],["choke","Choke"],["cartouches","Cartouches (références et lots)"],["camera","Caméra"],["notes","Observations"]]},
   {id:"especes",nom:"Espèces",champs:[["vols","Vols vus"]]}
 ];
 const XF_TYPES=[["texte","Texte court"],["nombre","Nombre"],["ouinon","Oui / non"],["liste","Liste de choix"],["long","Texte long"]];
