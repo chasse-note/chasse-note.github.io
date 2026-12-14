@@ -311,6 +311,9 @@ tr:nth-child(3) .rank{background:#9a6a3e;color:#1a110a}
 .rec.gold{border-color:color-mix(in srgb,var(--brass) 55%,var(--line));animation:daGlow 3.2s ease-in-out infinite}
 .dash-cols-swap .cbar{animation:daGrowY .6s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i,0)*.035s)}
 @media (prefers-reduced-motion:reduce){#view-dash *,#view-dash.anim *{animation:none!important}}
+.meteo-chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:4px}
+.meteo-chips button{appearance:none;font:inherit;font-size:.86rem;padding:8px 12px;border-radius:999px;border:1.5px solid var(--line);background:var(--field);color:var(--text);cursor:pointer;display:inline-flex;gap:6px;align-items:center}
+.meteo-chips button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
 .kv{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px dashed var(--line);font-size:.88rem}
 .kv:last-child{border-bottom:0}
 .kv span{color:var(--muted)}
@@ -808,6 +811,13 @@ td small{display:block;color:var(--dim);font-size:.74rem}
             <label class="field" data-champ="fin"><span class="n">Fin</span><input type="time" id="sFin" /></label>
             <label class="field s2" data-champ="duree"><span class="n">Durée (minutes)</span><input type="number" id="sDuree" min="0" step="5" inputmode="numeric" placeholder="Calculée depuis début / fin" /></label>
           </div>
+        </div>
+        <div class="panel" data-bloc="meteo">
+          <div class="panel-head"><h3><span class="ico"><svg class="i"><use href="#i-eye"/></svg></span><span class="bt" data-def="Météo">Météo</span></h3><button type="button" class="btn sm ghost" id="meteoClear">Effacer</button></div>
+          <div class="field" data-champ="temp" style="margin-bottom:14px"><span class="n-lbl">Température (°C)</span>
+            <div class="stepper"><button type="button" data-tstep="-1">−</button><input type="number" id="sTemp" step="1" min="-30" max="50" inputmode="numeric" placeholder="—" /><button type="button" data-tstep="1">+</button></div></div>
+          <div class="field" data-champ="cond" style="margin-bottom:0"><span class="n-lbl">Conditions <small style="color:var(--dim);font-weight:400">(plusieurs choix possibles)</small></span>
+            <div class="meteo-chips" id="meteoChips"></div></div>
         </div>
         <div class="panel" data-bloc="ou">
           <div class="panel-head"><h3><span class="ico"><svg class="i"><use href="#i-pin"/></svg></span><span class="bt" data-def="Où & avec qui">Où & avec qui</span></h3></div>
@@ -1539,6 +1549,21 @@ $("volMoins").onclick=()=>bumpVol(-1);
 $("btnSaveVol").onclick=()=>{const t=todayISO();const cur=DB.passages[t]||{nombre:0,note:""};cur.note=$("volNote").value.trim();DB.passages[t]=cur;save();toast("Passage du jour enregistré");renderDash();};
 
 /* ================== SESSION ================== */
+const METEO=[["soleil","☀️","Ensoleillé"],["clair","🌤️","Clair"],["nuageux","⛅","Nuageux"],["couvert","☁️","Couvert"],["brouillard","🌫️","Brouillard"],["bruine","🌦️","Bruine"],["pluie","🌧️","Pluie"],["orage","⛈️","Orage"],["vent","💨","Vent"],["neige","❄️","Neige"],["gel","🧊","Gel"]];
+function meteoTxt(m){if(!m)return"";const hasT=m.temp!=null&&m.temp!=="";const c=(m.cond||[]).map(k=>{const x=METEO.find(y=>y[0]===k);return x?x[1]+" "+x[2]:"";}).filter(Boolean);return(hasT?m.temp+" °C":"")+(c.length?(hasT?" · ":"")+c.join(", "):"");}
+function fillMeteo(m){
+  m=m||{};$("sTemp").value=m.temp!=null?m.temp:"";
+  const on=new Set(m.cond||[]);
+  $("meteoChips").innerHTML=METEO.map(x=>'<button type="button" data-meteo="'+x[0]+'" aria-pressed="'+on.has(x[0])+'"><span>'+x[1]+'</span>'+x[2]+'</button>').join("");
+}
+function collectMeteo(){
+  const t=$("sTemp").value,c=Array.from(document.querySelectorAll('#meteoChips [aria-pressed="true"]')).map(b=>b.dataset.meteo);
+  if(t===""&&!c.length)return null;
+  return{temp:t===""?null:Math.round(Number(t)),cond:c};
+}
+$("meteoChips").addEventListener("click",e=>{const b=e.target.closest("[data-meteo]");if(b)b.setAttribute("aria-pressed",b.getAttribute("aria-pressed")!=="true");});
+document.querySelectorAll("[data-tstep]").forEach(b=>b.onclick=()=>{const el=$("sTemp");const v=el.value===""?10:Number(el.value)+Number(b.dataset.tstep);el.value=Math.max(-30,Math.min(50,v));});
+$("meteoClear").onclick=()=>fillMeteo(null);
 function speciesOptions(selected){
   const groups={"Oiseau":[],"Mammifère":[],"Libre":[]};
   especesFormulaire().concat([CATALOGUE[CATALOGUE.length-1]]).forEach(e=>(groups[e.type]||groups.Libre).push(e));
@@ -1614,7 +1639,7 @@ function prepareForm(s){
   $("sNotes").value=s&&s.notes?s.notes:"";
   $("sTitre").value=s&&s.titre?s.titre:"";
   $("sComment").value=s&&s.commentaire?s.commentaire:"";
-  fillExtra(s);
+  fillExtra(s);fillMeteo(s&&s.meteo);
   $("sVols").value=s&&s.vols!=null?s.vols:((DB.passages[todayISO()]||{}).nombre||0);
   $("speciesList").innerHTML="";
   if(s&&s.especes&&s.especes.length)s.especes.forEach(addSpeciesRow);else addSpeciesRow({nom:"Palombe",nombre:0,statut:"vue"});
@@ -1629,8 +1654,9 @@ $("btnSaveSession").onclick=()=>{
   let duree=Number($("sDuree").value||0);if(!duree)duree=minutesBetween(debut,fin);
   const s={id:$("editId").value||uid(),date:date,debut:debut,fin:fin,duree:duree,lieu:$("sLieu").value.trim(),km:Number($("sKm").value||0),avec:$("sAvec").value.trim(),
     arme:$("sArme").value,cartouches:Number($("sCart").value||0),espaces:Number($("sEspaces").value||0),notes:$("sNotes").value.trim(),vols:Number($("sVols").value||0),especes:collectSpecies(),
-    titre:$("sTitre").value.trim().slice(0,80),commentaire:$("sComment").value.trim().slice(0,500),extra:collectExtra()};
+    titre:$("sTitre").value.trim().slice(0,80),commentaire:$("sComment").value.trim().slice(0,500),extra:collectExtra(),meteo:collectMeteo()};
   if(!Object.keys(s.extra).length)delete s.extra;
+  if(!s.meteo)delete s.meteo;
   const idx=DB.sessions.findIndex(x=>x.id===s.id);
   if(idx>=0){DB.sessions[idx]=s;if(typeof queuePubMaj==="function")queuePubMaj(s.id);}else{DB.sessions.push(s);if(typeof queuePub==="function")queuePub(s.id);}
   DB.sessions.sort((a,b)=>String(b.date).localeCompare(String(a.date)));
@@ -1649,7 +1675,7 @@ function sessionCard(s){
     '<div style="min-width:0"><div class="s-title">'+esc(s.titre||s.lieu||"Lieu non précisé")+'</div><div class="s-meta">'+
     (s.titre&&s.lieu?'<span>'+ico("i-pin")+esc(s.lieu)+'</span>':"")+(s.avec?'<span>'+ico("i-users")+esc(s.avec)+'</span>':"")+
     '<span>'+ico("i-shell")+(s.cartouches||0)+' cart.</span>'+(s.km?'<span>'+ico("i-route")+fmtNum(s.km)+' km</span>':"")+
-    (s.duree?'<span>'+ico("i-clock")+fmtDuree(s.duree)+'</span>':"")+(s.vols?'<span>'+ico("i-bird")+s.vols+' vols</span>':"")+'</div>'+
+    (s.duree?'<span>'+ico("i-clock")+fmtDuree(s.duree)+'</span>':"")+(s.vols?'<span>'+ico("i-bird")+s.vols+' vols</span>':"")+(meteoTxt(s.meteo)?'<span>'+esc(meteoTxt(s.meteo))+'</span>':"")+'</div>'+
     '<div class="s-chips">'+(chips||'<span class="chip">Aucune observation</span>')+(sp?'<span class="chip" style="border-style:dashed">'+esc(sp)+'</span>':"")+'</div></div>'+
     '<div class="s-actions"><button class="btn sm" data-edit="'+esc(s.id)+'">'+ico("i-edit")+'Modifier</button><button class="btn sm danger icon" data-del="'+esc(s.id)+'" title="Supprimer">'+ico("i-trash")+'</button></div></div>';
 }
@@ -1851,10 +1877,10 @@ function buildXlsx(sheets){
   return zipStore(files);
 }
 function workbookSheets(){
-  const sessions=[["ID","Date","Debut","Fin","Duree_min","Lieu","Avec","Km","Arme","Cartouches","Postes","Vols","Notes","Tues","Vues","Titre","Commentaire","Infos complementaires"]];
+  const sessions=[["ID","Date","Debut","Fin","Duree_min","Lieu","Avec","Km","Arme","Cartouches","Postes","Vols","Notes","Tues","Vues","Titre","Commentaire","Infos complementaires","Temperature_C","Meteo"]];
   const especes=[["Session_ID","Date","Lieu","Espece","Reference","Nombre","Statut"]];
   DB.sessions.forEach(s=>{
-    sessions.push([s.id,s.date||"",s.debut||"",s.fin||"",Number(s.duree||0),s.lieu||"",s.avec||"",Number(s.km||0),s.arme||"",Number(s.cartouches||0),Number(s.espaces||0),Number(s.vols||0),s.notes||"",countStatut(s,"tuee"),countStatut(s,"vue"),s.titre||"",s.commentaire||"",extraLines(s).map(x=>x.label+" : "+x.val).join(" ; ")]);
+    sessions.push([s.id,s.date||"",s.debut||"",s.fin||"",Number(s.duree||0),s.lieu||"",s.avec||"",Number(s.km||0),s.arme||"",Number(s.cartouches||0),Number(s.espaces||0),Number(s.vols||0),s.notes||"",countStatut(s,"tuee"),countStatut(s,"vue"),s.titre||"",s.commentaire||"",extraLines(s).map(x=>x.label+" : "+x.val).join(" ; "),s.meteo&&s.meteo.temp!=null?s.meteo.temp:"",s.meteo?(s.meteo.cond||[]).map(k=>(METEO.find(y=>y[0]===k)||[0,0,k])[2]).join(", "):""]);
     (s.especes||[]).forEach(e=>especes.push([s.id,s.date||"",s.lieu||"",e.nom,e.ref||"",Number(e.nombre||0),STAT_LBL[e.statut]||e.statut||""]));
   });
   const passages=[["Date","Vols","Note"]].concat(Object.keys(DB.passages).sort().map(d=>[d,Number(DB.passages[d].nombre||0),DB.passages[d].note||""]));
@@ -2682,7 +2708,7 @@ function mvCard(s){
   return'<details class="s-card mv-card"><summary><div class="dateblk"><span class="d">'+Number(d||0)+'</span><span class="m">'+(MOIS[Number(mo)-1]||"")+'</span><span class="y">'+(y||"")+'</span></div>'+
     '<div style="min-width:0"><div class="s-title">'+esc(s.titre||s.lieu||"Lieu non précisé")+'</div><div class="s-meta">'+
     (s.titre&&s.lieu?'<span>'+ico("i-pin")+esc(s.lieu)+'</span>':"")+(s.avec?'<span>'+ico("i-users")+esc(s.avec)+'</span>':"")+'<span>'+ico("i-shell")+(s.cartouches||0)+' cart.</span>'+(s.km?'<span>'+ico("i-route")+fmtNum(s.km)+' km</span>':"")+
-    (s.duree?'<span>'+ico("i-clock")+fmtDuree(s.duree)+'</span>':"")+(s.vols?'<span>'+ico("i-bird")+s.vols+' vols</span>':"")+'</div>'+
+    (s.duree?'<span>'+ico("i-clock")+fmtDuree(s.duree)+'</span>':"")+(s.vols?'<span>'+ico("i-bird")+s.vols+' vols</span>':"")+(meteoTxt(s.meteo)?'<span>'+esc(meteoTxt(s.meteo))+'</span>':"")+'</div>'+
     '<div class="s-chips">'+(chips||'<span class="chip">Aucune observation</span>')+'</div></div></summary>'+
     '<div class="mv-detail">'+(s.arme?'<div class="kv"><span>Arme</span><strong>'+esc(s.arme)+'</strong></div>':"")+
       (esp?'<div class="kv"><span>Détail</span><strong style="text-align:right">'+esp+'</strong></div>':"")+
@@ -3078,6 +3104,7 @@ $("heroMed").onclick=()=>go("recomp");
 const STD_BLOCS=[
   {id:"pub",nom:"Publication au groupe",champs:[["titre","Nom de la sortie"],["commentaire","Commentaire pour le groupe"]]},
   {id:"quand",nom:"Quand",champs:[["debut","Heure de début"],["fin","Heure de fin"],["duree","Durée (minutes)"]]},
+  {id:"meteo",nom:"Météo",champs:[["temp","Température"],["cond","Conditions"]]},
   {id:"ou",nom:"Où & avec qui",champs:[["lieu","Lieu"],["avec","Avec qui"],["km","Km marchés"],["espaces","Postes / espaces"]]},
   {id:"equip",nom:"Équipement & vols",champs:[["arme","Arme"],["cartouches","Cartouches"],["vols","Vols vus"],["notes","Observations"]]},
   {id:"especes",nom:"Espèces",champs:[]}
@@ -3092,7 +3119,7 @@ function normCfg(c){
     especes:Object.assign({},d.especes,c.especes||{}),perso:Array.isArray(c.perso)?c.perso.filter(p=>p&&p.id):[]};
   ["ordre","masquees","ajout"].forEach(k=>{if(!Array.isArray(out.especes[k]))out.especes[k]=[];});
   const ids=new Set(out.blocs.map(b=>b.id));
-  STD_BLOCS.forEach(b=>{if(!ids.has(b.id))out.blocs.push({id:b.id,visible:true,titre:""});});
+  STD_BLOCS.forEach((b,i)=>{if(ids.has(b.id))return;const prev=i?out.blocs.findIndex(x=>x.id===STD_BLOCS[i-1].id):-1;out.blocs.splice(prev+1,0,{id:b.id,visible:true,titre:""});ids.add(b.id);});
   out.perso.forEach(p=>{if(!ids.has(p.id)&&!out.blocs.some(b=>b.id===p.id))out.blocs.push({id:p.id,visible:true,titre:""});if(!Array.isArray(p.champs))p.champs=[];});
   const valid=new Set(STD_BLOCS.map(b=>b.id).concat(out.perso.map(p=>p.id)));
   out.blocs=out.blocs.filter(b=>valid.has(b.id));
