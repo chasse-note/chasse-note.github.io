@@ -339,6 +339,22 @@ tr:nth-child(3) .rank{background:#9a6a3e;color:#1a110a}
 .lot-item .li-t small{display:block;color:var(--dim)}
 .lot-item button{flex:0 0 auto}
 @media (max-width:640px){.mun-row{grid-template-columns:minmax(0,1fr) 40px}.mun-row .stepper{grid-column:1}.mun-row .mun-del{grid-row:1;grid-column:2}.mun-free{grid-template-columns:1fr 1fr}.lot-form{grid-template-columns:1fr 1fr}}
+.vol-top{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-bottom:12px}
+.vol-top .field{flex:0 1 220px}
+.vol-top .btn{min-height:44px}
+.vitem{border:1px solid var(--line);border-left:4px solid var(--vue);border-radius:12px;padding:10px 12px;margin-bottom:10px;background:var(--field)}
+.vitem-h{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.vitem-h strong{font-size:.95rem}
+.vitem-h input[type=time]{width:132px;padding:6px 8px;margin-left:auto}
+.vitem-h .mun-del{height:38px;width:38px;border-radius:var(--r-sm);border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer;display:grid;place-items:center}
+.vitem-h .mun-del svg{width:16px;height:16px}
+.vrow{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:6px 0}
+.vrow .vl{font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;width:74px;flex:0 0 auto}
+.vchip{appearance:none;font:inherit;font-size:.82rem;padding:6px 10px;border-radius:999px;border:1.5px solid var(--line);background:var(--panel);color:var(--text);cursor:pointer}
+.vchip[aria-pressed="true"]{background:var(--vue);border-color:var(--vue);color:#0d151b;font-weight:600}
+.vrow input.vesp{flex:1 1 140px;min-width:120px;padding:6px 10px;font-size:.85rem}
+.vrow input.vnote{flex:1;padding:6px 10px;font-size:.85rem}
+@media (max-width:560px){.vrow .vl{width:100%}}
 .yn{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--field);border:1px solid var(--line);border-radius:var(--r-sm);padding:3px;max-width:260px}
 .yn button{appearance:none;border:0;background:transparent;color:var(--muted);border-radius:7px;padding:9px 4px;font:inherit;font-size:.9rem;font-weight:600;cursor:pointer}
 .yn button[aria-pressed=true][data-cam=oui]{background:var(--accent);color:var(--accent-ink)}
@@ -894,8 +910,6 @@ td small{display:block;color:var(--dim);font-size:.74rem}
         </div>
     <div class="panel wide" data-bloc="especes">
       <div class="panel-head"><h3><span class="ico"><svg class="i"><use href="#i-target"/></svg></span><span class="bt" data-def="Espèces">Espèces</span></h3><span class="meta" id="spCount"></span></div>
-      <div class="field sp-vols" data-champ="vols"><span class="n-lbl">Vols vus</span>
-        <div class="stepper"><button type="button" data-step="sVols:-1">−</button><input type="number" id="sVols" min="0" value="0" inputmode="numeric" /><button type="button" data-step="sVols:1">+</button></div></div>
       <div class="sp-quick hidden" id="spQuick"></div>
       <div id="speciesList"></div>
       <div class="btn-row">
@@ -910,6 +924,16 @@ td small{display:block;color:var(--dim);font-size:.74rem}
         </div>
         <div class="btn-row" style="margin-top:0"><button class="btn primary" id="btnSaveCat">Ajouter</button><button class="btn ghost" id="btnCancelCat">Annuler</button></div>
       </div>
+    </div>
+    <div class="panel wide" data-bloc="vols">
+      <div class="panel-head"><h3><span class="ico"><svg class="i"><use href="#i-bird"/></svg></span><span class="bt" data-def="Vols vus">Vols vus</span></h3><span class="meta" id="volMeta"></span></div>
+      <p class="hint" style="margin-top:0">Un vol = une bande d’oiseaux en passage (palombes, grues…). On ne compte pas les oiseaux : on estime la taille de la bande.</p>
+      <div class="vol-top">
+        <div class="field" data-champ="vols" style="margin:0"><span class="n-lbl">Nombre de vols</span>
+          <div class="stepper"><button type="button" data-step="sVols:-1">−</button><input type="number" id="sVols" min="0" value="0" inputmode="numeric" /><button type="button" data-step="sVols:1">+</button></div></div>
+        <button type="button" class="btn primary" id="volAdd"><svg class="i"><use href="#i-plus"/></svg>Ajouter un vol détaillé</button>
+      </div>
+      <div id="volList"></div>
     </div>
     </div>
     <div class="savebar">
@@ -1705,6 +1729,41 @@ $("lotList").addEventListener("click",async e=>{
     if(!await confirmBox("Supprimer le lot ?","« "+lotLabel(l)+" » sera retiré de vos lots. Les sorties passées gardent leur référence.","Supprimer"))return;
     DB.settings.lots=lots().filter(x=>x.id!==id);MUN.forEach(r=>{if(r.lot===id){Object.assign(r,{marque:l.marque,calibre:l.calibre,grammage:l.grammage,plomb:l.plomb});r.lot=null;}});save();renderLots();renderMun();}
 });
+
+/* ---- Vols vus (bandes d'oiseaux) ---- */
+const VOL_ESP=["Palombe","Grue cendrée","Pigeon colombin","Grives","Étourneaux","Vanneaux","Oies","Canards","Alouettes"];
+const VOL_TAILLE=[["xs","1–10"],["s","10–50"],["m","50–200"],["l","200–1 000"],["xl","+1 000"]];
+const VOL_DIR=["N","NE","E","SE","S","SO","O","NO"];
+const VOL_HAUT=[["bas","Bas"],["tir","À portée"],["haut","Haut"],["thaut","Très haut"]];
+let VOLS=[];
+function volTxt(v){return[v.esp||"Vol",v.taille?(VOL_TAILLE.find(x=>x[0]===v.taille)||[0,""])[1]+" ois.":"",v.dir?"→ "+v.dir:"",v.haut?(VOL_HAUT.find(x=>x[0]===v.haut)||[0,""])[1].toLowerCase():"",v.heure||""].filter(Boolean).join(" · ");}
+function volsResume(s){const d=s.volsDetail||[];if(!d.length)return"";const g={};d.forEach(v=>{const k=v.esp||"Vol";g[k]=(g[k]||0)+1;});return Object.keys(g).map(k=>k+" ×"+g[k]).join(", ");}
+function nowHM(){const d=new Date();return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");}
+function renderVols(){
+  $("volMeta").textContent=VOLS.length?VOLS.length+" vol(s) détaillé(s)":"";
+  $("volList").innerHTML=VOLS.map((v,i)=>'<div class="vitem" data-vi="'+i+'"><div class="vitem-h"><strong>Vol '+(i+1)+'</strong><input type="time" data-vf="heure" value="'+esc(v.heure||"")+'" aria-label="Heure du vol" /><button type="button" class="mun-del" data-vdel title="Supprimer ce vol">'+ico("i-trash")+'</button></div>'+
+    '<div class="vrow"><span class="vl">Espèce</span>'+VOL_ESP.slice(0,4).map(e=>'<button type="button" class="vchip" data-vset="esp" data-v="'+esc(e)+'" aria-pressed="'+(v.esp===e)+'">'+esc(e)+'</button>').join("")+'<input class="vesp" data-vf="esp" list="listeVolEsp" placeholder="Autre…" value="'+esc(VOL_ESP.slice(0,4).indexOf(v.esp)<0?v.esp||"":"")+'" /></div>'+
+    '<div class="vrow"><span class="vl">Taille</span>'+VOL_TAILLE.map(t=>'<button type="button" class="vchip" data-vset="taille" data-v="'+t[0]+'" aria-pressed="'+(v.taille===t[0])+'">'+t[1]+'</button>').join("")+'</div>'+
+    '<div class="vrow"><span class="vl">Direction</span>'+VOL_DIR.map(d=>'<button type="button" class="vchip" data-vset="dir" data-v="'+d+'" aria-pressed="'+(v.dir===d)+'">'+d+'</button>').join("")+'</div>'+
+    '<div class="vrow"><span class="vl">Hauteur</span>'+VOL_HAUT.map(h=>'<button type="button" class="vchip" data-vset="haut" data-v="'+h[0]+'" aria-pressed="'+(v.haut===h[0])+'">'+h[1]+'</button>').join("")+'</div>'+
+    '<div class="vrow"><span class="vl">Note</span><input class="vnote" data-vf="note" maxlength="80" placeholder="Posé, tiré, appelants…" value="'+esc(v.note||"")+'" /></div></div>').join("")+
+    '<datalist id="listeVolEsp">'+VOL_ESP.map(e=>'<option value="'+esc(e)+'">').join("")+'</datalist>';
+}
+function fillVols(s){VOLS=(s&&Array.isArray(s.volsDetail)?s.volsDetail:[]).map(v=>Object.assign({},v));renderVols();}
+function collectVols(){return VOLS.map(v=>{const o={};["esp","taille","dir","haut","heure","note"].forEach(k=>{if(v[k])o[k]=String(v[k]).slice(0,80);});return o;});}
+$("volAdd").onclick=()=>{
+  const prev=VOLS[VOLS.length-1]||((DB.sessions.find(x=>(x.volsDetail||[]).length)||{}).volsDetail||[]).slice(-1)[0]||{};
+  const today=$("sDate").value===todayISO();
+  VOLS.push({esp:prev.esp||"Palombe",taille:"",dir:prev.dir||"",haut:"",heure:today?nowHM():"",note:""});
+  const sv=$("sVols");sv.value=Math.max(Number(sv.value||0)+1,VOLS.length);
+  renderVols();const last=$("volList").lastElementChild;if(last)last.scrollIntoView({behavior:"smooth",block:"nearest"});
+};
+$("volList").addEventListener("click",e=>{const it=e.target.closest(".vitem");if(!it)return;const v=VOLS[Number(it.dataset.vi)];
+  const b=e.target.closest("[data-vset]");if(b){const k=b.dataset.vset;v[k]=v[k]===b.dataset.v?"":b.dataset.v;renderVols();return;}
+  if(e.target.closest("[data-vdel]")){VOLS.splice(Number(it.dataset.vi),1);const sv=$("sVols");sv.value=Math.max(0,Number(sv.value||0)-1);renderVols();}});
+$("volList").addEventListener("input",e=>{const it=e.target.closest(".vitem"),f=e.target.dataset.vf;if(!it||!f)return;VOLS[Number(it.dataset.vi)][f]=e.target.value;
+  if(f==="esp")it.querySelectorAll('[data-vset="esp"]').forEach(x=>x.setAttribute("aria-pressed",x.dataset.v===e.target.value));});
+$("volList").addEventListener("change",e=>{if(e.target.dataset.vf==="esp")renderVols();});
 $("sCamera").addEventListener("click",e=>{const b=e.target.closest("[data-cam]");if(!b)return;const on=b.getAttribute("aria-pressed")!=="true";document.querySelectorAll("#sCamera [data-cam]").forEach(x=>x.setAttribute("aria-pressed",on&&x===b));});
 const METEO=[["soleil","☀️","Ensoleillé"],["clair","🌤️","Clair"],["nuageux","⛅","Nuageux"],["couvert","☁️","Couvert"],["brouillard","🌫️","Brouillard"],["bruine","🌦️","Bruine"],["pluie","🌧️","Pluie"],["orage","⛈️","Orage"],["vent","💨","Vent"],["neige","❄️","Neige"],["gel","🧊","Gel"]];
 function meteoTxt(m){if(!m)return"";const hasT=m.temp!=null&&m.temp!=="";const c=(m.cond||[]).map(k=>{const x=METEO.find(y=>y[0]===k);return x?x[1]+" "+x[2]:"";}).filter(Boolean);return(hasT?m.temp+" °C":"")+(c.length?(hasT?" · ":"")+c.join(", "):"");}
@@ -1796,7 +1855,7 @@ function prepareForm(s){
   $("sNotes").value=s&&s.notes?s.notes:"";
   $("sTitre").value=s&&s.titre?s.titre:"";
   $("sComment").value=s&&s.commentaire?s.commentaire:"";
-  fillExtra(s);fillMeteo(s&&s.meteo);fillEquip(s);
+  fillExtra(s);fillMeteo(s&&s.meteo);fillEquip(s);fillVols(s);
   $("sVols").value=s&&s.vols!=null?s.vols:((DB.passages[todayISO()]||{}).nombre||0);
   $("speciesList").innerHTML="";
   if(s&&s.especes&&s.especes.length)s.especes.forEach(addSpeciesRow);else addSpeciesRow({nom:"Palombe",nombre:0,statut:"vue"});
@@ -1813,6 +1872,7 @@ $("btnSaveSession").onclick=()=>{
     arme:$("sArme").value,cartouches:Number($("sCart").value||0),espaces:Number($("sEspaces").value||0),notes:$("sNotes").value.trim(),vols:Number($("sVols").value||0),especes:collectSpecies(),
     titre:$("sTitre").value.trim().slice(0,80),commentaire:$("sComment").value.trim().slice(0,500),extra:collectExtra(),meteo:collectMeteo()};
   Object.assign(s,collectEquip());
+  const vd=collectVols();if(vd.length){s.volsDetail=vd;s.vols=Math.max(Number(s.vols||0),vd.length);}else delete s.volsDetail;
   if(!Object.keys(s.extra).length)delete s.extra;
   if(!s.meteo)delete s.meteo;
   const idx=DB.sessions.findIndex(x=>x.id===s.id);
@@ -1833,7 +1893,7 @@ function sessionCard(s){
     '<div style="min-width:0"><div class="s-title">'+esc(s.titre||s.lieu||"Lieu non précisé")+'</div><div class="s-meta">'+
     (s.titre&&s.lieu?'<span>'+ico("i-pin")+esc(s.lieu)+'</span>':"")+(s.avec?'<span>'+ico("i-users")+esc(s.avec)+'</span>':"")+
     '<span>'+ico("i-shell")+(s.cartouches||0)+' cart.</span>'+(s.km?'<span>'+ico("i-route")+fmtNum(s.km)+' km</span>':"")+
-    (s.duree?'<span>'+ico("i-clock")+fmtDuree(s.duree)+'</span>':"")+(s.vols?'<span>'+ico("i-bird")+s.vols+' vols</span>':"")+(meteoTxt(s.meteo)?'<span>'+esc(meteoTxt(s.meteo))+'</span>':"")+(s.camera?'<span>🎥 Caméra</span>':"")+'</div>'+
+    (s.duree?'<span>'+ico("i-clock")+fmtDuree(s.duree)+'</span>':"")+(s.vols?'<span>'+ico("i-bird")+s.vols+' vols'+(volsResume(s)?' ('+esc(volsResume(s))+')':"")+'</span>':"")+(meteoTxt(s.meteo)?'<span>'+esc(meteoTxt(s.meteo))+'</span>':"")+(s.camera?'<span>🎥 Caméra</span>':"")+'</div>'+
     '<div class="s-chips">'+(chips||'<span class="chip">Aucune observation</span>')+(sp?'<span class="chip" style="border-style:dashed">'+esc(sp)+'</span>':"")+'</div></div>'+
     '<div class="s-actions"><button class="btn sm" data-edit="'+esc(s.id)+'">'+ico("i-edit")+'Modifier</button><button class="btn sm danger icon" data-del="'+esc(s.id)+'" title="Supprimer">'+ico("i-trash")+'</button></div></div>';
 }
@@ -2035,10 +2095,10 @@ function buildXlsx(sheets){
   return zipStore(files);
 }
 function workbookSheets(){
-  const sessions=[["ID","Date","Debut","Fin","Duree_min","Lieu","Avec","Km","Arme","Cartouches","Postes","Vols","Notes","Tues","Vues","Titre","Commentaire","Infos complementaires","Temperature_C","Meteo","Choke","Cartouche_marque","Calibre","Grammage_g","Plomb_no","Camera","Detail_cartouches"]];
+  const sessions=[["ID","Date","Debut","Fin","Duree_min","Lieu","Avec","Km","Arme","Cartouches","Postes","Vols","Notes","Tues","Vues","Titre","Commentaire","Infos complementaires","Temperature_C","Meteo","Choke","Cartouche_marque","Calibre","Grammage_g","Plomb_no","Camera","Detail_cartouches","Detail_vols"]];
   const especes=[["Session_ID","Date","Lieu","Espece","Reference","Nombre","Statut"]];
   DB.sessions.forEach(s=>{
-    sessions.push([s.id,s.date||"",s.debut||"",s.fin||"",Number(s.duree||0),s.lieu||"",s.avec||"",Number(s.km||0),s.arme||"",Number(s.cartouches||0),Number(s.espaces||0),Number(s.vols||0),s.notes||"",countStatut(s,"tuee"),countStatut(s,"vue"),s.titre||"",s.commentaire||"",extraLines(s).map(x=>x.label+" : "+x.val).join(" ; "),s.meteo&&s.meteo.temp!=null?s.meteo.temp:"",s.meteo?(s.meteo.cond||[]).map(k=>(METEO.find(y=>y[0]===k)||[0,0,k])[2]).join(", "):"",s.choke?chokeTxt(s.choke):"",s.cartMarque||"",s.cartCalibre||"",s.cartGrammage!=null?s.cartGrammage:"",s.plomb!=null?s.plomb:"",s.camera==null?"":(s.camera?"oui":"non"),munTxt(s)]);
+    sessions.push([s.id,s.date||"",s.debut||"",s.fin||"",Number(s.duree||0),s.lieu||"",s.avec||"",Number(s.km||0),s.arme||"",Number(s.cartouches||0),Number(s.espaces||0),Number(s.vols||0),s.notes||"",countStatut(s,"tuee"),countStatut(s,"vue"),s.titre||"",s.commentaire||"",extraLines(s).map(x=>x.label+" : "+x.val).join(" ; "),s.meteo&&s.meteo.temp!=null?s.meteo.temp:"",s.meteo?(s.meteo.cond||[]).map(k=>(METEO.find(y=>y[0]===k)||[0,0,k])[2]).join(", "):"",s.choke?chokeTxt(s.choke):"",s.cartMarque||"",s.cartCalibre||"",s.cartGrammage!=null?s.cartGrammage:"",s.plomb!=null?s.plomb:"",s.camera==null?"":(s.camera?"oui":"non"),munTxt(s),(s.volsDetail||[]).map(volTxt).join(" ; ")]);
     (s.especes||[]).forEach(e=>especes.push([s.id,s.date||"",s.lieu||"",e.nom,e.ref||"",Number(e.nombre||0),STAT_LBL[e.statut]||e.statut||""]));
   });
   const passages=[["Date","Vols","Note"]].concat(Object.keys(DB.passages).sort().map(d=>[d,Number(DB.passages[d].nombre||0),DB.passages[d].note||""]));
@@ -2866,11 +2926,12 @@ function mvCard(s){
   return'<details class="s-card mv-card"><summary><div class="dateblk"><span class="d">'+Number(d||0)+'</span><span class="m">'+(MOIS[Number(mo)-1]||"")+'</span><span class="y">'+(y||"")+'</span></div>'+
     '<div style="min-width:0"><div class="s-title">'+esc(s.titre||s.lieu||"Lieu non précisé")+'</div><div class="s-meta">'+
     (s.titre&&s.lieu?'<span>'+ico("i-pin")+esc(s.lieu)+'</span>':"")+(s.avec?'<span>'+ico("i-users")+esc(s.avec)+'</span>':"")+'<span>'+ico("i-shell")+(s.cartouches||0)+' cart.</span>'+(s.km?'<span>'+ico("i-route")+fmtNum(s.km)+' km</span>':"")+
-    (s.duree?'<span>'+ico("i-clock")+fmtDuree(s.duree)+'</span>':"")+(s.vols?'<span>'+ico("i-bird")+s.vols+' vols</span>':"")+(meteoTxt(s.meteo)?'<span>'+esc(meteoTxt(s.meteo))+'</span>':"")+(s.camera?'<span>🎥 Caméra</span>':"")+'</div>'+
+    (s.duree?'<span>'+ico("i-clock")+fmtDuree(s.duree)+'</span>':"")+(s.vols?'<span>'+ico("i-bird")+s.vols+' vols'+(volsResume(s)?' ('+esc(volsResume(s))+')':"")+'</span>':"")+(meteoTxt(s.meteo)?'<span>'+esc(meteoTxt(s.meteo))+'</span>':"")+(s.camera?'<span>🎥 Caméra</span>':"")+'</div>'+
     '<div class="s-chips">'+(chips||'<span class="chip">Aucune observation</span>')+'</div></div></summary>'+
     '<div class="mv-detail">'+(s.arme?'<div class="kv"><span>Arme</span><strong>'+esc(s.arme)+'</strong></div>':"")+
       (s.choke?'<div class="kv"><span>Choke</span><strong>'+esc(chokeTxt(s.choke))+'</strong></div>':"")+
       (munTxt(s)?'<div class="kv"><span>Cartouches</span><strong>'+esc(munTxt(s))+'</strong></div>':"")+
+      ((s.volsDetail||[]).length?'<div class="kv"><span>Vols</span><strong style="text-align:right">'+s.volsDetail.map(v=>esc(volTxt(v))).join("<br>")+'</strong></div>':"")+
       (s.camera!=null?'<div class="kv"><span>Caméra</span><strong>'+(s.camera?"Oui":"Non")+'</strong></div>':"")+
       (esp?'<div class="kv"><span>Détail</span><strong style="text-align:right">'+esp+'</strong></div>':"")+
       extraLines(s).map(x=>'<div class="kv"><span>'+esc(x.label)+'</span><strong>'+esc(String(x.val))+'</strong></div>').join("")+
@@ -3268,7 +3329,8 @@ const STD_BLOCS=[
   {id:"meteo",nom:"Météo",champs:[["temp","Température"],["cond","Conditions"]]},
   {id:"ou",nom:"Où & avec qui",champs:[["lieu","Lieu"],["avec","Avec qui"],["km","Km marchés"],["espaces","Postes / espaces"]]},
   {id:"equip",nom:"Équipement",champs:[["arme","Arme"],["choke","Choke"],["cartouches","Cartouches (références et lots)"],["camera","Caméra"],["notes","Observations"]]},
-  {id:"especes",nom:"Espèces",champs:[["vols","Vols vus"]]}
+  {id:"especes",nom:"Espèces",champs:[]},
+  {id:"vols",nom:"Vols vus",champs:[["vols","Nombre de vols"]]}
 ];
 const XF_TYPES=[["texte","Texte court"],["nombre","Nombre"],["ouinon","Oui / non"],["liste","Liste de choix"],["long","Texte long"]];
 const BLOC_ICONES=[["i-list","Liste"],["i-bird","Oiseau"],["i-target","Cible"],["i-pin","Lieu"],["i-cal","Calendrier"],["i-clock","Horloge"],["i-route","Parcours"],["i-flag","Drapeau"],["i-eye","Observation"],["i-users","Équipe"],["i-cross","Arme"],["i-shell","Cartouche"]];
